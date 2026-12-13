@@ -13,6 +13,7 @@
       "com.elysiaaddon.addon.ElysiaClient"
     ]
   },
+  "accessWidener": "elysia-client.accesswidener",
   "mixins": [
     "elysia-client.mixins.json"
   ],

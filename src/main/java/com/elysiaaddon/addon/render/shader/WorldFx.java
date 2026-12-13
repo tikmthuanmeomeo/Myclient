@@ -4,7 +4,6 @@ import com.elysiaaddon.addon.render.shader.RawFramebufferUtil;
 import com.elysiaaddon.addon.render.shader.RawGlStateCapture;
 import com.elysiaaddon.addon.render.shader.Shader;
 import com.elysiaaddon.addon.render.shader.SkyShaderRenderer;
-import com.elysiaaddon.addon.utils.cosmetic.TmdlModel;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import java.nio.FloatBuffer;
 import java.util.HashMap;
@@ -143,41 +142,6 @@ public final class WorldFx {
         WorldFx.flushMeshInternal(name, isThroughWalls, depthWrite, tex, sampler, consumer);
     }
 
-    public static void emitModel(TmdlModel model, Matrix4f[] partTransforms) {
-        if (model == null || partTransforms == null || partTransforms.length == 0) {
-            return;
-        }
-        WorldFx.emitModelGroup(model, 0, model.indices.length, partTransforms);
-    }
-
-    public static void emitModelGroup(TmdlModel model, int indexStart, int indexCount, Matrix4f[] partTransforms) {
-        if (model == null || partTransforms == null || partTransforms.length == 0) {
-            return;
-        }
-        if (indexStart < 0 || indexCount <= 0) {
-            return;
-        }
-        float[] pos = model.positions;
-        float[] nrm = model.normals;
-        float[] uvs = model.uvs;
-        byte[] cols = model.colors;
-        int[] idx = model.indices;
-        float minY = model.minY;
-        float invSizeY = 1.0f / Math.max(1.0E-4f, model.sizeY);
-        int numParts = model.parts != null ? model.parts.size() : 0;
-        Vector3f vp = new Vector3f();
-        Vector3f vp2 = new Vector3f();
-        Vector3f vn = new Vector3f();
-        int end = Math.min(idx.length, indexStart + indexCount);
-        int i = indexStart;
-        while (i + 2 < end) {
-            WorldFx.emitModelVertex(pos, nrm, uvs, cols, idx[i], minY, invSizeY, numParts, partTransforms, vp, vp2, vn);
-            WorldFx.emitModelVertex(pos, nrm, uvs, cols, idx[i + 1], minY, invSizeY, numParts, partTransforms, vp, vp2, vn);
-            WorldFx.emitModelVertex(pos, nrm, uvs, cols, idx[i + 2], minY, invSizeY, numParts, partTransforms, vp, vp2, vn);
-            i += 3;
-        }
-    }
-
     private static void emitModelVertex(float[] pos, float[] nrm, float[] uvs, byte[] cols, int vi, float minY, float invSizeY, int numParts, Matrix4f[] partTransforms, Vector3f vp, Vector3f vp2, Vector3f vn) {
         float lx = pos[vi * 3];
         float ly = pos[vi * 3 + 1];
@@ -295,29 +259,6 @@ public final class WorldFx {
         finally {
             buf.clear();
             verts = 0;
-        }
-    }
-
-    public static void emitTmdl(TmdlModel model, Matrix4f[] partTransforms, Matrix3f[] partNormals) {
-        if (model == null || partTransforms == null || partTransforms.length == 0) {
-            return;
-        }
-        float[] pos = model.positions;
-        float[] nrm = model.normals;
-        byte[] cols = model.colors;
-        int[] idx = model.indices;
-        float minY = model.minY;
-        float invSizeY = 1.0f / Math.max(1.0E-4f, model.sizeY);
-        Vector3f vp = new Vector3f();
-        Vector3f vn = new Vector3f();
-        int triCount = idx.length / 3;
-        for (int t = 0; t < triCount; ++t) {
-            int i0 = idx[t * 3];
-            int i1 = idx[t * 3 + 1];
-            int i2 = idx[t * 3 + 2];
-            WorldFx.emitTmdlVertex(pos, nrm, cols, i0, minY, invSizeY, partTransforms, partNormals, vp, vn);
-            WorldFx.emitTmdlVertex(pos, nrm, cols, i1, minY, invSizeY, partTransforms, partNormals, vp, vn);
-            WorldFx.emitTmdlVertex(pos, nrm, cols, i2, minY, invSizeY, partTransforms, partNormals, vp, vn);
         }
     }
 

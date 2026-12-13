@@ -18,7 +18,7 @@ public abstract class SkyShadersProjectionMixin {
     @Unique
     private boolean elysia$isLevelBuffer() {
         MinecraftClient mc = MinecraftClient.getInstance();
-        return mc != null && mc.gameRenderer != null && ((GameRendererSkyAccessor)mc.gameRenderer).elysia$getLevelProjectionMatrixBuffer() == this;
+        return mc != null && mc.gameRenderer != null && ((GameRendererSkyAccessor)mc.gameRenderer).elysia$getLevelProjectionMatrixBuffer() == (Object)this;
     }
 
     @Inject(method={"set(Lorg/joml/Matrix4f;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;"}, at={@At(value="HEAD")})

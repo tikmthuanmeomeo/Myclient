@@ -17,8 +17,8 @@ public abstract class SettingBuilder<B extends SettingBuilder<B, V, S>, V, S ext
         return (B) this;
     }
 
-    public B defaultValue(V defaultValue) {
-        this.defaultValue = defaultValue;
+    public B defaultValue(Object defaultValue) {
+        this.defaultValue = (V) defaultValue;
         return (B) this;
     }
 
