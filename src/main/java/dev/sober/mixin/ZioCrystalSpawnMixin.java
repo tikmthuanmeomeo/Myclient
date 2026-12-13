@@ -16,7 +16,7 @@ public class ZioCrystalSpawnMixin {
     private void sober$crystalSpawn(EntitySpawnS2CPacket packet, CallbackInfo ci) {
         ZioCrystal module = SoberClient.MODULES.get(ZioCrystal.class);
         if (module != null && module.isActive()) {
-            module.onEntitySpawn(packet);
+            module.handleSpawn(packet);
         }
     }
 }

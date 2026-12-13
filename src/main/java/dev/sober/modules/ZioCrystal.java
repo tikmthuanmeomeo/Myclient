@@ -432,7 +432,7 @@ public class ZioCrystal extends Module {
                         }
                     }
                 }
-            } else if (entity instanceof EndCrystalEntity && mc.player.getEyePos().squaredDistanceTo(entity.getPos()) <= ignoreSq
+            } else if (entity instanceof EndCrystalEntity && mc.player.getEyePos().squaredDistanceTo(entity.getEntityPos()) <= ignoreSq
                 || entity instanceof ItemEntity && entity.age < 3) {
                 continue;
             }
@@ -464,14 +464,14 @@ public class ZioCrystal extends Module {
             if (last != null && now - last < 120L) {
                 continue;
             }
-            double targetDamage = this.explosionDamage(crystal.getPos(), this.target, targetBox);
+            double targetDamage = this.explosionDamage(crystal.getEntityPos(), this.target, targetBox);
             boolean intersects = false;
             if (this.lastPlacedBase != null && !crystal.getBlockPos().equals(this.lastPlacedBase.up())
                 && crystal.getBoundingBox().intersects(new Box(this.lastPlacedBase.up()).stretch(0.0, 1.0, 0.0))
                 && now - this.placeAt < 200L) {
                 intersects = true;
             }
-            double selfDamage = this.explosionDamage(crystal.getPos(), mc.player, mc.player.getBoundingBox());
+            double selfDamage = this.explosionDamage(crystal.getEntityPos(), mc.player, mc.player.getBoundingBox());
             Lethality lethality = classify(this.target, targetDamage);
             if (intersects) {
                 lethality = Lethality.Intersection;
@@ -498,7 +498,7 @@ public class ZioCrystal extends Module {
             return false;
         }
         boolean visible = mc.player.canSee(crystal);
-        double distance = mc.player.getEyePos().distanceTo(crystal.getPos());
+        double distance = mc.player.getEyePos().distanceTo(crystal.getEntityPos());
         double range = (visible ? this.breakRange.get() : this.breakWallRange.get()) / 10.0;
         return distance <= range;
     }
@@ -516,7 +516,7 @@ public class ZioCrystal extends Module {
     }
 
     /** Called from the entity spawn packet mixin: hit our crystal as soon as it exists. */
-    public void onEntitySpawn(EntitySpawnS2CPacket packet) {
+    public void handleSpawn(EntitySpawnS2CPacket packet) {
         if (!this.isActive() || mc.player == null || mc.world == null || this.target == null) {
             return;
         }
