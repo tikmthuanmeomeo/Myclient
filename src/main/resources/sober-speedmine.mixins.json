@@ -5,7 +5,8 @@
   "client": [
     "SpeedMineAttackMixin",
     "SpeedMineSequenceAccessor",
-    "SpeedMinePacketMixin"
+    "SpeedMinePacketMixin",
+    "ModuleManagerFilterMixin"
   ],
   "injectors": { "defaultRequire": 0 }
 }
