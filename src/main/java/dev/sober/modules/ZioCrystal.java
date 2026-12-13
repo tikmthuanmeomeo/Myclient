@@ -309,7 +309,7 @@ public class ZioCrystal extends Module {
                         continue;
                     }
                     double distance = this.eye.distanceTo(Vec3d.ofCenter(this.scan));
-                    if (distance > range || distance > crystalReach + 99.0 || !this.canPlace(this.scan)) {
+                    if (distance > range || distance > crystalReach || !this.canPlace(this.scan)) {
                         continue;
                     }
                     boolean visible = true;
@@ -596,6 +596,7 @@ public class ZioCrystal extends Module {
                     this.swapRestoreSlot = original;
                 }
                 mc.player.getInventory().setSelectedSlot(slot);
+                mc.getNetworkHandler().sendPacket(new UpdateSelectedSlotC2SPacket(slot));
             } else {
                 mc.getNetworkHandler().sendPacket(new UpdateSelectedSlotC2SPacket(slot));
                 this.silentSlot = slot;
