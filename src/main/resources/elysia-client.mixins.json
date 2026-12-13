@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.elysiaaddon.addon.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "GameRendererSkyAccessor",
+    "SkyShadersProjectionMixin",
+    "SkyShadersSkyRendererMixin",
+    "SkyShadersLevelRendererMixin",
+    "SkyShadersFogMixin",
+    "CloudRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
