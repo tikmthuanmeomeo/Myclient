@@ -50,3 +50,4 @@ with zipfile.ZipFile(OUT, 'w', zipfile.ZIP_DEFLATED) as z:
     for n, data in new_entries.items():
         z.writestr(n, data)
 print('wrote', OUT, 'new entries:', sorted(new_entries))
+# retry
