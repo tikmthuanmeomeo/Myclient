@@ -58,7 +58,8 @@ extends Module {
     public final Setting<SettingColor> primaryColor;
     public final Setting<SettingColor> secondaryColor;
     public static volatile SkyShaders INSTANCE;
-    private final FixedUniformStorage<SkyUniform> skyUboStorage;
+    // tạo lười: GPU device chưa tồn tại lúc mod khởi tạo
+    private FixedUniformStorage<SkyUniform> skyUboStorage;
     private final MeshBuilder skyMesh;
     private final long startTimeMs;
 
@@ -94,7 +95,6 @@ extends Module {
         this.useCustomColors = this.sgColors.add((Setting)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)((BoolSetting.Builder)new BoolSetting.Builder().name("custom-colors")).description("Ghi de mau mac dinh cua dome bang bang mau tuy chon (Dome).")).defaultValue((Object)false)).visible(() -> this.mode.get() == SkyMode.ProceduralDome)).build());
         this.primaryColor = this.sgColors.add((Setting)((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder().name("primary-color")).description("Mau chu dao 1 / core nebula color.")).defaultValue(new SettingColor(72, 30, 175, 255)).visible(() -> this.mode.get() == SkyMode.Raymarching && (Boolean)this.naturalColors.get() == false || this.mode.get() == SkyMode.ProceduralDome && (Boolean)this.useCustomColors.get() != false)).build());
         this.secondaryColor = this.sgColors.add((Setting)((ColorSetting.Builder)((ColorSetting.Builder)((ColorSetting.Builder)new ColorSetting.Builder().name("secondary-color")).description("Mau chu dao 2 / accent rim / glow color.")).defaultValue(new SettingColor(242, 82, 184, 255)).visible(() -> this.mode.get() == SkyMode.Raymarching && (Boolean)this.naturalColors.get() == false || this.mode.get() == SkyMode.ProceduralDome && (Boolean)this.useCustomColors.get() != false)).build());
-        this.skyUboStorage = new FixedUniformStorage("Elysia-CustomSky-UBO", SKY_UBO_SIZE, 2);
         this.skyMesh = new MeshBuilder(ElysiaPipelines.CUSTOM_SKY);
         this.startTimeMs = System.currentTimeMillis();
         INSTANCE = this;
@@ -338,6 +338,9 @@ extends Module {
         SettingColor cA = (SettingColor)this.primaryColor.get();
         SettingColor cB = (SettingColor)this.secondaryColor.get();
         SettingColor fog = (SettingColor)this.horizonFogColor.get();
+        if (this.skyUboStorage == null) {
+            this.skyUboStorage = new FixedUniformStorage<>("Elysia-CustomSky-UBO", SKY_UBO_SIZE, 2);
+        }
         this.skyUboStorage.clear();
         GpuBufferSlice[] slices = this.skyUboStorage.writeAll(new SkyUniform[]{new SkyUniform(elapsedSec, ((SkyStyle)((Object)this.domeStyle.get())).ordinal(), ((Double)this.brightness.get()).floatValue(), ((Double)this.opacity.get()).floatValue(), ((Double)this.auroraStrength.get()).floatValue(), ((AuroraPalette)((Object)this.auroraPalette.get())).ordinal(), ((Double)this.constellation.get()).floatValue(), ((Double)this.starBrightness.get()).floatValue(), (float)cA.r / 255.0f, (float)cA.g / 255.0f, (float)cA.b / 255.0f, (Boolean)this.useCustomColors.get() != false ? 1.0f : 0.0f, (float)cB.r / 255.0f, (float)cB.g / 255.0f, (float)cB.b / 255.0f, ((Double)this.horizonFogMix.get()).floatValue(), (float)fog.r / 255.0f, (float)fog.g / 255.0f, (float)fog.b / 255.0f, 1.0f)});
         MeshRenderer.begin().attachments(this.mc.getFramebuffer()).pipeline(ElysiaPipelines.CUSTOM_SKY).mesh(this.skyMesh).uniform("CustomSkyConfig", slices[0]).end();
