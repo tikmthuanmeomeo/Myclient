@@ -4,7 +4,8 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "SpeedMineAttackMixin",
-    "SpeedMineSequenceAccessor"
+    "SpeedMineSequenceAccessor",
+    "SpeedMinePacketMixin"
   ],
   "injectors": { "defaultRequire": 0 }
 }

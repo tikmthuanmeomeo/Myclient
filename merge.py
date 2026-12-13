@@ -3,7 +3,7 @@ import glob, json, sys, zipfile
 BASE = 'base/SoberClient.jar'
 OUT = 'out/SoberClient-SpeedMine.jar'
 REFMAP = 'sober-speedmine-refmap.json'
-NEW_MIXINS = ['SpeedMineAttackMixin', 'SpeedMineSequenceAccessor']
+NEW_MIXINS = ['SpeedMineAttackMixin', 'SpeedMineSequenceAccessor', 'SpeedMinePacketMixin']
 
 print('built jar entries:', *zipfile.ZipFile(glob.glob('build/libs/*.jar')[0]).namelist(), sep='\n  ')
 cands = [p for p in glob.glob('build/libs/*.jar') if not p.endswith('-sources.jar') and not p.endswith('-dev.jar')]
@@ -18,7 +18,7 @@ def is_new(name):
 
 new_entries = {n: built.read(n) for n in built.namelist() if is_new(n)}
 need = ['dev/sober/modules/SpeedMine.class', 'dev/sober/mixin/SpeedMineAttackMixin.class',
-        'dev/sober/mixin/SpeedMineSequenceAccessor.class']
+        'dev/sober/mixin/SpeedMineSequenceAccessor.class', 'dev/sober/mixin/SpeedMinePacketMixin.class']
 for n in need:
     if n not in new_entries:
         sys.exit('missing in built jar: ' + n)

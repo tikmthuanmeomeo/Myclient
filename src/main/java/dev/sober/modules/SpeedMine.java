@@ -36,6 +36,10 @@ public class SpeedMine extends Module {
     private static final long START_INTERVAL_NANOS = 300_000_000L;
     private static final int MAX_RENDER_PULSES = 8;
     private static final double FACE_TOLERANCE = 0.03;
+    /** Ticks to wait for the server before re-sending a rebreak when no block update arrived. */
+    private static final int REARM_TICKS = 6;
+    /** Rejected instant rebreaks in a row before falling back to a normal start+stop cycle. */
+    private static final int MAX_REBREAK_FAILS = 2;
 
     private enum Phase { Idle, NeedsStart, Mining, AwaitingAir, Armed, InstantRebreak }
 
@@ -63,6 +67,8 @@ public class SpeedMine extends Module {
     private int clientTick;
     private int actionTick;
     private boolean serverAirConfirmed;
+    private boolean rebreakPending;
+    private int rebreakFails;
     private long mineReadyAtNanos;
     private long nextStartAtNanos;
     private long currentStartNanos;
@@ -86,7 +92,7 @@ public class SpeedMine extends Module {
 
     public SpeedMine() {
         super("Speed Mine", "Packet mining with double mine, silent tool swap and instant rebreak. Servers with an anticheat can flag it.", Category.MOVEMENT);
-        this.range = this.add(new IntSetting("Range", "Max distance to the block in tenths of a block (54 = 5.4).", 54, 10, 60));
+        this.range = this.add(new IntSetting("Range", "Max distance to the block in tenths of a block (50 = 5.0, max 60 = 6.0).", 50, 10, 60));
         this.autoSwitch = this.add(new BoolSetting("Auto Switch", "Silently swaps to the fastest tool in your hotbar, otherwise uses the held item.", true));
         this.breakSync = this.add(new BoolSetting("Break Sync", "Sends break packets with the vanilla sequence id.", true));
         this.fastBreak = this.add(new BoolSetting("Fast Break", "Sends STOP right away when the block regenerates (instant rebreak).", true));
@@ -174,6 +180,8 @@ public class SpeedMine extends Module {
         this.phase = Phase.NeedsStart;
         this.actionTick = this.clientTick;
         this.serverAirConfirmed = false;
+        this.rebreakPending = false;
+        this.rebreakFails = 0;
         this.mineReadyAtNanos = 0L;
         this.currentStartNanos = 0L;
     }
@@ -206,7 +214,7 @@ public class SpeedMine extends Module {
             if (!this.canKeepTarget(this.targetPos)) {
                 this.clearTarget(true);
             } else if (this.phase == Phase.AwaitingAir && this.clientTick - this.actionTick > ACK_TIMEOUT_TICKS) {
-                this.clearTarget(false);
+                this.handleAckTimeout();
             }
         }
         this.act();
@@ -260,6 +268,12 @@ public class SpeedMine extends Module {
                 }
             }
             case InstantRebreak -> this.runInstantRebreak(planned, face);
+            case Armed -> {
+                // block is back (not air) but no block update told us: re-arm so it keeps mining without a new click
+                if (this.serverAirConfirmed && this.clientTick - this.actionTick >= REARM_TICKS) {
+                    this.armReplacement(planned);
+                }
+            }
             case Mining -> {
                 if (System.nanoTime() >= this.mineReadyAtNanos) {
                     this.runFinish(planned, face);
@@ -353,6 +367,7 @@ public class SpeedMine extends Module {
             return;
         }
         this.targetFace = face;
+        this.rebreakPending = true;
         this.serverAirConfirmed = this.predictRebreakAir.get();
         this.mineReadyAtNanos = 0L;
         this.actionTick = this.clientTick;
@@ -514,29 +529,40 @@ public class SpeedMine extends Module {
 
     // ------------------------------------------------------------------ world updates
 
-    @Override
-    public void onBlockUpdate(BlockPos pos, BlockState oldState, BlockState newState) {
-        if (pos == null || newState == null || mc.world == null) {
+    /** Called from the block update packet mixins (every server block update, even if the state did not change). */
+    public void observeServerBlock(BlockPos pos, BlockState state) {
+        if (pos == null || state == null || mc.world == null || !this.isActive()) {
             return;
         }
-        if (this.secondaryPos != null && this.secondaryPos.equals(pos) && newState.isAir()) {
+        if (this.secondaryPos != null && this.secondaryPos.equals(pos) && state.isAir()) {
             this.clearSecondary(true);
             return;
         }
         if (this.targetPos == null || !this.targetPos.equals(pos)) {
             return;
         }
-        if (newState.isAir()) {
+        if (state.isAir()) {
             this.serverAirConfirmed = true;
+            this.rebreakPending = false;
+            this.rebreakFails = 0;
             this.mineReadyAtNanos = 0L;
             this.addFade(pos);
             this.phase = Phase.Armed;
             return;
         }
+        if (this.phase == Phase.AwaitingAir && this.rebreakPending) {
+            // we sent a rebreak without predicting air and the server put the block back: rejected
+            if (state.getHardness(mc.world, pos) < 0.0f) {
+                this.clearTarget(false);
+                return;
+            }
+            this.armReplacement(pos);
+            return;
+        }
         if (!this.serverAirConfirmed || this.phase != Phase.Armed) {
             return;
         }
-        if (newState.getHardness(mc.world, pos) < 0.0f) {
+        if (state.getHardness(mc.world, pos) < 0.0f) {
             this.clearTarget(false);
             return;
         }
@@ -544,6 +570,15 @@ public class SpeedMine extends Module {
     }
 
     private void armReplacement(BlockPos pos) {
+        if (this.rebreakPending) {
+            ++this.rebreakFails;
+        }
+        boolean instant = this.fastBreak.get() && this.rebreakFails < MAX_REBREAK_FAILS;
+        if (!instant) {
+            // instant rebreak keeps getting rejected: do a normal start + stop on this block
+            this.rebreakPending = false;
+            this.rebreakFails = 0;
+        }
         this.serverAirConfirmed = false;
         this.mineReadyAtNanos = 0L;
         this.actionTick = this.clientTick;
@@ -551,7 +586,24 @@ public class SpeedMine extends Module {
         if (plausible != null) {
             this.targetFace = plausible;
         }
-        this.phase = this.fastBreak.get() ? Phase.InstantRebreak : Phase.NeedsStart;
+        this.phase = instant ? Phase.InstantRebreak : Phase.NeedsStart;
+    }
+
+    /** The server never answered our stop: keep going on the same block instead of dropping the target. */
+    private void handleAckTimeout() {
+        if (this.targetPos == null || mc.world == null) {
+            return;
+        }
+        this.actionTick = this.clientTick;
+        this.rebreakPending = false;
+        this.rebreakFails = 0;
+        if (mc.world.getBlockState(this.targetPos).isAir()) {
+            this.serverAirConfirmed = true;
+            this.phase = Phase.Armed;
+        } else {
+            this.serverAirConfirmed = false;
+            this.phase = Phase.NeedsStart;
+        }
     }
 
     // ------------------------------------------------------------------ checks
@@ -648,6 +700,8 @@ public class SpeedMine extends Module {
         this.phase = Phase.Idle;
         this.actionTick = 0;
         this.serverAirConfirmed = false;
+        this.rebreakPending = false;
+        this.rebreakFails = 0;
         this.mineReadyAtNanos = 0L;
         this.currentStartNanos = 0L;
     }
@@ -680,6 +734,8 @@ public class SpeedMine extends Module {
         this.clientTick = 0;
         this.actionTick = 0;
         this.serverAirConfirmed = false;
+        this.rebreakPending = false;
+        this.rebreakFails = 0;
         this.mineReadyAtNanos = 0L;
         this.currentStartNanos = 0L;
         this.nextStartAtNanos = 0L;
