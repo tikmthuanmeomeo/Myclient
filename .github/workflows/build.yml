@@ -1,0 +1,49 @@
+name: build
+on:
+  push:
+    branches: [ sober-speedmine ]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build new SpeedMine classes
+        shell: bash
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon --stacktrace 2>&1 | tee build.log
+      - name: Merge into the original Sober jar
+        shell: bash
+        run: |
+          python3 merge.py 2>&1 | tee -a build.log
+          unzip -l out/SoberClient-SpeedMine.jar | grep -i speedmine | tee -a build.log
+          javap -p -cp out/SoberClient-SpeedMine.jar dev.sober.modules.SpeedMine 2>&1 | head -30 | tee -a build.log
+          unzip -p out/SoberClient-SpeedMine.jar dev/sober/mixin/SpeedMineAttackMixin.class | strings | grep -E "method_2910|attackBlock" | tee -a build.log
+          unzip -p out/SoberClient-SpeedMine.jar sober-speedmine-refmap.json | tee -a build.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sober-speedmine-jar
+          path: out/SoberClient-SpeedMine.jar
+      - name: Publish result to branch
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p /tmp/pub
+          cp build.log /tmp/pub/ 2>/dev/null || true
+          cp out/SoberClient-SpeedMine.jar /tmp/pub/ 2>/dev/null || true
+          git config user.name "build-bot"
+          git config user.email "build-bot@users.noreply.github.com"
+          git checkout --orphan sober-speedmine-output
+          git rm -rf . > /dev/null 2>&1 || true
+          git clean -fdxq
+          cp /tmp/pub/* .
+          git add -f .
+          git commit -m "build output" > /dev/null
+          git push -f origin sober-speedmine-output

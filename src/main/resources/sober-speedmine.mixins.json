@@ -1,0 +1,11 @@
+{
+  "required": false,
+  "package": "dev.sober.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "refmap": "sober-speedmine-refmap.json",
+  "client": [
+    "SpeedMineAttackMixin",
+    "SpeedMineSequenceAccessor"
+  ],
+  "injectors": { "defaultRequire": 0 }
+}

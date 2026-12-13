@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "sober-speedmine-build",
+  "version": "1.0.0",
+  "name": "Sober SpeedMine build helper",
+  "environment": "client",
+  "mixins": [ "sober-speedmine.mixins.json" ]
+}
