@@ -8,6 +8,6 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 
 @Mixin(ClientPlayerInteractionManager.class)
 public interface SpeedMineSequenceAccessor {
-    @Invoker("sendSequencedPacket")
+    @Invoker("method_41931")
     void sober$sendSequenced(ClientWorld world, SequencedPacketCreator creator);
 }

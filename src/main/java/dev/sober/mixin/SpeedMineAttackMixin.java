@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Lets SpeedMine take over block breaking (vanilla start-break is cancelled). */
 @Mixin(ClientPlayerInteractionManager.class)
 public class SpeedMineAttackMixin {
-    @Inject(method = "attackBlock", at = @At("HEAD"), cancellable = true, require = 0)
+    @Inject(method = "method_2910", at = @At("HEAD"), cancellable = true, require = 0)
     private void sober$speedMineAttack(BlockPos pos, Direction direction, CallbackInfoReturnable<Boolean> cir) {
         SpeedMine module = SoberClient.MODULES.get(SpeedMine.class);
         if (module != null && module.handleAttack(pos, direction)) {

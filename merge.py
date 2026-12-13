@@ -5,6 +5,7 @@ OUT = 'out/SoberClient-SpeedMine.jar'
 REFMAP = 'sober-speedmine-refmap.json'
 NEW_MIXINS = ['SpeedMineAttackMixin', 'SpeedMineSequenceAccessor']
 
+print('built jar entries:', *zipfile.ZipFile(glob.glob('build/libs/*.jar')[0]).namelist(), sep='\n  ')
 cands = [p for p in glob.glob('build/libs/*.jar') if not p.endswith('-sources.jar') and not p.endswith('-dev.jar')]
 if len(cands) != 1:
     sys.exit('expected exactly one built jar, got %s' % cands)
@@ -14,22 +15,18 @@ base = zipfile.ZipFile(BASE)
 def is_new(name):
     return (name.startswith('dev/sober/modules/SpeedMine') and name.endswith('.class')) \
         or (name.startswith('dev/sober/mixin/SpeedMine') and name.endswith('.class')) \
-        or name == REFMAP
 
 new_entries = {n: built.read(n) for n in built.namelist() if is_new(n)}
 need = ['dev/sober/modules/SpeedMine.class', 'dev/sober/mixin/SpeedMineAttackMixin.class',
-        'dev/sober/mixin/SpeedMineSequenceAccessor.class', REFMAP]
+        'dev/sober/mixin/SpeedMineSequenceAccessor.class']
 for n in need:
     if n not in new_entries:
         sys.exit('missing in built jar: ' + n)
 
 cfg = json.loads(base.read('soberclient.mixins.json'))
-if 'refmap' in cfg:
-    sys.exit('base mixin config already has a refmap, cannot merge safely')
 for m in NEW_MIXINS:
     if m not in cfg['client']:
         cfg['client'].append(m)
-cfg['refmap'] = REFMAP
 
 import os
 os.makedirs('out', exist_ok=True)
