@@ -3,7 +3,7 @@ import glob, json, sys, zipfile
 BASE = 'base/SoberClient.jar'
 OUT = 'out/SoberClient-SpeedMine.jar'
 REFMAP = 'sober-speedmine-refmap.json'
-NEW_MIXINS = ['SpeedMineAttackMixin', 'SpeedMineSequenceAccessor', 'SpeedMinePacketMixin', 'ModuleManagerFilterMixin']
+NEW_MIXINS = ['SpeedMineAttackMixin', 'SpeedMineSequenceAccessor', 'SpeedMinePacketMixin', 'ModuleManagerFilterMixin', 'ZioCrystalSpawnMixin']
 
 print('built jar entries:', *zipfile.ZipFile(glob.glob('build/libs/*.jar')[0]).namelist(), sep='\n  ')
 cands = [p for p in glob.glob('build/libs/*.jar') if not p.endswith('-sources.jar') and not p.endswith('-dev.jar')]
@@ -15,13 +15,16 @@ base = zipfile.ZipFile(BASE)
 def is_new(name):
     return (name.startswith('dev/sober/modules/SpeedMine') and name.endswith('.class')) \
         or name == 'dev/sober/modules/ModuleFilter.class' \
+        or (name.startswith('dev/sober/modules/ZioCrystal') and name.endswith('.class')) \
+        or (name.startswith('dev/sober/mixin/ZioCrystal') and name.endswith('.class')) \
         or name == 'dev/sober/mixin/ModuleManagerFilterMixin.class' \
         or (name.startswith('dev/sober/mixin/SpeedMine') and name.endswith('.class'))
 
 new_entries = {n: built.read(n) for n in built.namelist() if is_new(n)}
 need = ['dev/sober/modules/SpeedMine.class', 'dev/sober/mixin/SpeedMineAttackMixin.class',
         'dev/sober/mixin/SpeedMineSequenceAccessor.class', 'dev/sober/mixin/SpeedMinePacketMixin.class',
-        'dev/sober/modules/ModuleFilter.class', 'dev/sober/mixin/ModuleManagerFilterMixin.class']
+        'dev/sober/modules/ModuleFilter.class', 'dev/sober/mixin/ModuleManagerFilterMixin.class',
+        'dev/sober/modules/ZioCrystal.class', 'dev/sober/mixin/ZioCrystalSpawnMixin.class']
 for n in need:
     if n not in new_entries:
         sys.exit('missing in built jar: ' + n)

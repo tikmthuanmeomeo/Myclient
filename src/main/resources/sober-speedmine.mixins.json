@@ -6,7 +6,8 @@
     "SpeedMineAttackMixin",
     "SpeedMineSequenceAccessor",
     "SpeedMinePacketMixin",
-    "ModuleManagerFilterMixin"
+    "ModuleManagerFilterMixin",
+    "ZioCrystalSpawnMixin"
   ],
   "injectors": { "defaultRequire": 0 }
 }
