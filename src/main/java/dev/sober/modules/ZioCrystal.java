@@ -71,6 +71,8 @@ public class ZioCrystal extends Module {
 
     private enum Weak { None, Normal, Silent }
 
+    private enum RotateMode { Normal, Silent }
+
     private enum Lethality {
         None(false), Intersection(false), Pop(true), Kill(true);
         final boolean lethal;
@@ -125,6 +127,7 @@ public class ZioCrystal extends Module {
     private final Setting<Boolean> basePlaceAir;
     // rotate
     private final Setting<Boolean> rotate;
+    private final Setting<RotateMode> rotateMode;
     private final Setting<Integer> rotateSpeed;
     private final Setting<Integer> rotateSmooth;
     // prediction
@@ -160,6 +163,10 @@ public class ZioCrystal extends Module {
     private long basePlaceAt;
     private boolean obsidianReady;
     private BlockPos aimBase;
+    private boolean silentActive;
+    private float silentYaw;
+    private float silentPitch;
+    private float silentBodyYaw;
     private BlockPos lastBreakBase;
     private long lastFrameNs;
     private int silentSlot = -1;
@@ -207,8 +214,9 @@ public class ZioCrystal extends Module {
         this.group("Rotate");
         this.secRotate = this.add(new BoolSetting("Rotate Options", "Show the rotate options.", false));
         this.rotate = this.add(new BoolSetting("Rotate", "While targeting, smoothly turn your view toward the obsidian the crystal sits on.", false)).visible(() -> this.secRotate.get());
-        this.rotateSpeed = this.add(new IntSetting("Rotate Speed", "Max turn speed in degrees per second.", 360, 30, 1080)).visible(() -> this.secRotate.get() && this.rotate.get());
-        this.rotateSmooth = this.add(new IntSetting("Rotate Smoothness", "Easing rate: lower is softer near the target, higher is snappier.", 8, 1, 20)).visible(() -> this.secRotate.get() && this.rotate.get());
+        this.rotateMode = this.add(new EnumSetting<RotateMode>("Rotate Mode", "Normal turns your real view. Silent only turns what the server sees (and your model), your camera stays.", RotateMode.Silent)).visible(() -> this.secRotate.get() && this.rotate.get());
+        this.rotateSpeed = this.add(new IntSetting("Rotate Speed", "Max turn speed in degrees per second.", 900, 30, 2400)).visible(() -> this.secRotate.get() && this.rotate.get());
+        this.rotateSmooth = this.add(new IntSetting("Rotate Smoothness", "Easing rate: lower is softer near the target, higher is snappier.", 14, 1, 30)).visible(() -> this.secRotate.get() && this.rotate.get());
         this.group("Prediction");
         this.secPrediction = this.add(new BoolSetting("Prediction Options", "Show the prediction options.", false));
         this.extrapolation = this.add(new BoolSetting("Extrapolation", "Predict where the target will be.", true)).visible(() -> this.secPrediction.get());
@@ -267,6 +275,7 @@ public class ZioCrystal extends Module {
         this.silentSlot = -1;
         this.attacked.clear();
         this.aimBase = null;
+        this.silentActive = false;
         this.lastBreakBase = null;
         this.lastFrameNs = 0L;
         this.info = null;
@@ -278,6 +287,7 @@ public class ZioCrystal extends Module {
     public void onTick() {
         if (mc.player == null || mc.world == null || mc.interactionManager == null || mc.getNetworkHandler() == null) {
             this.aimBase = null;
+            this.silentActive = false;
             return;
         }
         this.runTick();
@@ -849,30 +859,55 @@ public class ZioCrystal extends Module {
     }
 
     /**
-     * Runs every frame. Starts from the view you actually have right now, takes the shortest way round
-     * to the obsidian, eases out and never turns faster than Rotate Speed.
+     * Runs every frame. Starts from the view you actually have right now (Silent: from the silent angle
+     * once it is running), takes the shortest way round to the obsidian, eases out and never turns faster
+     * than Rotate Speed. Normal turns your real camera, Silent only changes what the server and your model see.
      */
     private void updateAim() {
         long now = System.nanoTime();
         double dt = this.lastFrameNs == 0L ? 0.0 : (now - this.lastFrameNs) / 1.0E9;
         this.lastFrameNs = now;
         dt = MathHelper.clamp(dt, 0.0, 0.05);
-        BlockPos aim = this.aimBase;
-        if (!this.rotate.get() || aim == null || dt <= 0.0 || mc.player == null || mc.currentScreen != null) {
+        if (!this.rotate.get() || mc.player == null) {
+            this.silentActive = false;
             return;
         }
-        Vec3d eyePos = mc.player.getEyePos();
-        double dx = aim.getX() + 0.5 - eyePos.x;
-        double dy = aim.getY() + 1.0 - eyePos.y;
-        double dz = aim.getZ() + 0.5 - eyePos.z;
-        float targetYaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
-        float targetPitch = (float) MathHelper.clamp(-Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))), -90.0, 90.0);
-        float currentYaw = mc.player.getYaw();
-        float currentPitch = mc.player.getPitch();
+        boolean silent = this.rotateMode.get() == RotateMode.Silent;
+        if (!silent) {
+            this.silentActive = false;
+        }
+        if (dt <= 0.0 || mc.currentScreen != null) {
+            return;
+        }
+        BlockPos aim = this.aimBase;
+        float realYaw = mc.player.getYaw();
+        float realPitch = mc.player.getPitch();
+        boolean useSilent = silent && this.silentActive;
+        float currentYaw = useSilent ? this.silentYaw : realYaw;
+        float currentPitch = useSilent ? this.silentPitch : realPitch;
+        float targetYaw;
+        float targetPitch;
+        if (aim != null) {
+            Vec3d eyePos = mc.player.getEyePos();
+            double dx = aim.getX() + 0.5 - eyePos.x;
+            double dy = aim.getY() + 1.0 - eyePos.y;
+            double dz = aim.getZ() + 0.5 - eyePos.z;
+            targetYaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
+            targetPitch = (float) MathHelper.clamp(-Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))), -90.0, 90.0);
+        } else if (useSilent) {
+            // no target any more: ease the silent angle back to the view you really have
+            targetYaw = realYaw;
+            targetPitch = realPitch;
+        } else {
+            return;
+        }
         double yawDelta = MathHelper.wrapDegrees(targetYaw - currentYaw);
         double pitchDelta = targetPitch - currentPitch;
         double distance = Math.sqrt(yawDelta * yawDelta + pitchDelta * pitchDelta);
         if (distance < 0.05) {
+            if (aim == null) {
+                this.silentActive = false;
+            }
             return;
         }
         double eased = distance * (1.0 - Math.exp(-this.rotateSmooth.get() * dt));
@@ -880,10 +915,39 @@ public class ZioCrystal extends Module {
         double fraction = step / distance;
         float newYaw = (float) (currentYaw + yawDelta * fraction);
         float newPitch = (float) MathHelper.clamp(currentPitch + pitchDelta * fraction, -90.0, 90.0);
-        mc.player.setYaw(newYaw);
-        mc.player.setPitch(newPitch);
-        mc.player.lastYaw += newYaw - currentYaw;
-        mc.player.lastPitch += newPitch - currentPitch;
+        if (silent) {
+            if (!this.silentActive) {
+                this.silentActive = true;
+                this.silentBodyYaw = mc.player.bodyYaw;
+            }
+            this.silentYaw = newYaw;
+            this.silentPitch = newPitch;
+            float diff = MathHelper.wrapDegrees(newYaw - this.silentBodyYaw);
+            if (Math.abs(diff) > 50.0f) {
+                this.silentBodyYaw += diff - Math.signum(diff) * 50.0f;
+            }
+        } else {
+            mc.player.setYaw(newYaw);
+            mc.player.setPitch(newPitch);
+            mc.player.lastYaw += newYaw - currentYaw;
+            mc.player.lastPitch += newPitch - currentPitch;
+        }
+    }
+
+    public boolean isSilentActive() {
+        return this.silentActive && this.isActive();
+    }
+
+    public float silentYaw() {
+        return this.silentYaw;
+    }
+
+    public float silentPitch() {
+        return this.silentPitch;
+    }
+
+    public float silentBodyYaw() {
+        return this.silentBodyYaw;
     }
 
     private Direction selectPlacementDirection(BlockPos base) {

@@ -3,7 +3,7 @@ import glob, json, sys, zipfile
 BASE = 'base/SoberClient.jar'
 OUT = 'out/SoberClient-SpeedMine.jar'
 REFMAP = 'sober-speedmine-refmap.json'
-NEW_MIXINS = ['SpeedMineAttackMixin', 'SpeedMineSequenceAccessor', 'SpeedMinePacketMixin', 'ModuleManagerFilterMixin', 'ZioCrystalSpawnMixin']
+NEW_MIXINS = ['SpeedMineAttackMixin', 'SpeedMineSequenceAccessor', 'SpeedMinePacketMixin', 'ModuleManagerFilterMixin', 'ZioCrystalSpawnMixin', 'ZioCrystalMovementMixin', 'ZioCrystalRenderMixin']
 
 print('built jar entries:', *zipfile.ZipFile(glob.glob('build/libs/*.jar')[0]).namelist(), sep='\n  ')
 cands = [p for p in glob.glob('build/libs/*.jar') if not p.endswith('-sources.jar') and not p.endswith('-dev.jar')]
@@ -26,7 +26,7 @@ new_entries = {n: built.read(n) for n in built.namelist() if is_new(n)}
 need = ['dev/sober/modules/SpeedMine.class', 'dev/sober/mixin/SpeedMineAttackMixin.class',
         'dev/sober/mixin/SpeedMineSequenceAccessor.class', 'dev/sober/mixin/SpeedMinePacketMixin.class',
         'dev/sober/modules/ModuleFilter.class', 'dev/sober/mixin/ModuleManagerFilterMixin.class',
-        'dev/sober/modules/ZioCrystal.class', 'dev/sober/mixin/ZioCrystalSpawnMixin.class',
+        'dev/sober/modules/ZioCrystal.class', 'dev/sober/mixin/ZioCrystalSpawnMixin.class', 'dev/sober/mixin/ZioCrystalMovementMixin.class', 'dev/sober/mixin/ZioCrystalRenderMixin.class',
         'dev/sober/setting/DoubleSetting.class', 'dev/sober/modules/FakePlayer.class']
 for n in need:
     if n not in new_entries:
