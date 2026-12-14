@@ -2,6 +2,7 @@ package dev.sober.mixin;
 
 import dev.sober.module.Module;
 import dev.sober.module.ModuleManager;
+import dev.sober.modules.FakePlayer;
 import dev.sober.modules.ModuleFilter;
 import dev.sober.modules.ZioCrystal;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,6 +21,14 @@ public class ModuleManagerFilterMixin {
                 ((ModuleManager) (Object) this).add(new ZioCrystal());
             }
             ci.cancel();
+        }
+    }
+
+    /** Adds Fake Player right after Fake Stats, so it shows up with the other modules. */
+    @Inject(method = "add", at = @At("RETURN"), require = 0)
+    private void sober$addExtras(Module module, CallbackInfo ci) {
+        if (module != null && module.getClass().getName().equals("dev.sober.modules.FakeStats")) {
+            ((ModuleManager) (Object) this).add(new FakePlayer());
         }
     }
 }

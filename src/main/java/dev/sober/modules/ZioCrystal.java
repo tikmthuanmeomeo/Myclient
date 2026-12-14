@@ -893,6 +893,11 @@ public class ZioCrystal extends Module {
         }
     }
 
+    /** Damage a crystal explosion at {@code explosion} would do to {@code entity} (used by Fake Player). */
+    public double estimateDamage(Vec3d explosion, LivingEntity entity) {
+        return this.explosionDamage(explosion, entity, entity.getBoundingBox());
+    }
+
     // ------------------------------------------------------------------ damage policy (zio CrystalDamagePolicy)
 
     private double minimumDamage(boolean placePolicy, LivingEntity entity) {

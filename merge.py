@@ -16,6 +16,7 @@ def is_new(name):
     return (name.startswith('dev/sober/modules/SpeedMine') and name.endswith('.class')) \
         or name == 'dev/sober/modules/ModuleFilter.class' \
         or name == 'dev/sober/setting/DoubleSetting.class' \
+        or name == 'dev/sober/modules/FakePlayer.class' \
         or (name.startswith('dev/sober/modules/ZioCrystal') and name.endswith('.class')) \
         or (name.startswith('dev/sober/mixin/ZioCrystal') and name.endswith('.class')) \
         or name == 'dev/sober/mixin/ModuleManagerFilterMixin.class' \
@@ -26,7 +27,7 @@ need = ['dev/sober/modules/SpeedMine.class', 'dev/sober/mixin/SpeedMineAttackMix
         'dev/sober/mixin/SpeedMineSequenceAccessor.class', 'dev/sober/mixin/SpeedMinePacketMixin.class',
         'dev/sober/modules/ModuleFilter.class', 'dev/sober/mixin/ModuleManagerFilterMixin.class',
         'dev/sober/modules/ZioCrystal.class', 'dev/sober/mixin/ZioCrystalSpawnMixin.class',
-        'dev/sober/setting/DoubleSetting.class']
+        'dev/sober/setting/DoubleSetting.class', 'dev/sober/modules/FakePlayer.class']
 for n in need:
     if n not in new_entries:
         sys.exit('missing in built jar: ' + n)
