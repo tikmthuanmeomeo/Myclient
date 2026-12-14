@@ -24,8 +24,9 @@ public class ZioCrystalRenderMixin {
         if (module == null || !module.isSilentActive()) {
             return;
         }
+        float yaw = module.renderYaw(tickProgress);
         state.bodyYaw = module.silentBodyYaw();
-        state.relativeHeadYaw = MathHelper.wrapDegrees(module.silentYaw() - module.silentBodyYaw());
-        state.pitch = module.silentPitch();
+        state.relativeHeadYaw = MathHelper.wrapDegrees(yaw - module.silentBodyYaw());
+        state.pitch = module.renderPitch(tickProgress);
     }
 }
