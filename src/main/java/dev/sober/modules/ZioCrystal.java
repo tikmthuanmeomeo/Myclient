@@ -159,6 +159,7 @@ public class ZioCrystal extends Module {
     private BlockPos renderBase;
     private int swapRestoreSlot = -1;
     private long basePlaceAt;
+    private boolean obsidianReady;
     private boolean rotated;
     private int silentSlot = -1;
     private final Map<Integer, Long> attacked = new HashMap<>();
@@ -343,6 +344,7 @@ public class ZioCrystal extends Module {
         if (current != null && this.canPlace(current.base(), current.kind() != Kind.Obsidian)) {
             currentDamage = this.damageForBase(current.base());
         }
+        this.obsidianReady = hotbarSlot(Items.OBSIDIAN) != -1 || mc.player.getOffHandStack().isOf(Items.OBSIDIAN);
         Placement best = null;
         int lo = (int) -Math.floor(range);
         int hi = (int) Math.ceil(range);
@@ -352,14 +354,17 @@ public class ZioCrystal extends Module {
                     this.scan.set(this.eye.x + ox, this.eye.y + oy, this.eye.z + oz);
                     boolean hasBase = isBase(this.scan);
                     boolean obsidian = false;
+                    double distance = this.eye.distanceTo(Vec3d.ofCenter(this.scan));
+                    if (distance > range || distance > crystalReach) {
+                        continue;
+                    }
                     if (!hasBase) {
-                        if (!this.basePlace.get() || !this.canBasePlace(this.scan)) {
+                        if (!this.basePlace.get() || !this.obsidianReady || !mc.world.getBlockState(this.scan.up()).isAir() || !this.canBasePlace(this.scan)) {
                             continue;
                         }
                         obsidian = true;
                     }
-                    double distance = this.eye.distanceTo(Vec3d.ofCenter(this.scan));
-                    if (distance > range || distance > crystalReach || !this.canPlace(this.scan, hasBase)) {
+                    if (!this.canPlace(this.scan, hasBase)) {
                         continue;
                     }
                     boolean visible = true;
@@ -752,9 +757,6 @@ public class ZioCrystal extends Module {
     private boolean canBasePlace(BlockPos pos) {
         BlockState state = mc.world.getBlockState(pos);
         if (!state.isAir() && !state.isReplaceable()) {
-            return false;
-        }
-        if (hotbarSlot(Items.OBSIDIAN) == -1 && !mc.player.getOffHandStack().isOf(Items.OBSIDIAN)) {
             return false;
         }
         if (this.findSupportDirection(pos) == null && !this.basePlaceAir.get()) {
