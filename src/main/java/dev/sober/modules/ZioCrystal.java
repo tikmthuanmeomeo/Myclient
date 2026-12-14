@@ -42,7 +42,6 @@ import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
 import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
 import net.minecraft.registry.entry.RegistryEntry;
@@ -126,8 +125,8 @@ public class ZioCrystal extends Module {
     private final Setting<Boolean> basePlaceAir;
     // rotate
     private final Setting<Boolean> rotate;
-    private final Setting<Boolean> rotatePlace;
-    private final Setting<Boolean> rotateBreak;
+    private final Setting<Integer> rotateSpeed;
+    private final Setting<Integer> rotateSmooth;
     // prediction
     private final Setting<Boolean> extrapolation;
     private final Setting<Integer> extrapolationTicks;
@@ -160,15 +159,9 @@ public class ZioCrystal extends Module {
     private int swapRestoreSlot = -1;
     private long basePlaceAt;
     private boolean obsidianReady;
-    private boolean rotated;
-    private Vec3d rotationTarget;
-    private long rotationAt;
-    private boolean breakRotationRequested;
-    private boolean rotatedThisTick;
-    private boolean renderRotating;
-    private float renderYaw;
-    private float renderPitch;
-    private float renderBodyYaw;
+    private BlockPos aimBase;
+    private BlockPos lastBreakBase;
+    private long lastFrameNs;
     private int silentSlot = -1;
     private final Map<Integer, Long> attacked = new HashMap<>();
     private String info;
@@ -213,9 +206,9 @@ public class ZioCrystal extends Module {
         this.basePlaceAir = this.add(new BoolSetting("Air", "Also try to place the obsidian with no support block.", false)).visible(() -> this.secBase.get() && this.basePlace.get());
         this.group("Rotate");
         this.secRotate = this.add(new BoolSetting("Rotate Options", "Show the rotate options.", false));
-        this.rotate = this.add(new BoolSetting("Rotate", "Silently look at the block / crystal (packet rotation).", false)).visible(() -> this.secRotate.get());
-        this.rotatePlace = this.add(new BoolSetting("Rotate Place", "Rotate when placing.", true)).visible(() -> this.secRotate.get() && this.rotate.get());
-        this.rotateBreak = this.add(new BoolSetting("Rotate Break", "Rotate when breaking.", true)).visible(() -> this.secRotate.get() && this.rotate.get());
+        this.rotate = this.add(new BoolSetting("Rotate", "While targeting, smoothly turn your view toward the obsidian the crystal sits on.", false)).visible(() -> this.secRotate.get());
+        this.rotateSpeed = this.add(new IntSetting("Rotate Speed", "Max turn speed in degrees per second.", 360, 30, 1080)).visible(() -> this.secRotate.get() && this.rotate.get());
+        this.rotateSmooth = this.add(new IntSetting("Rotate Smoothness", "Easing rate: lower is softer near the target, higher is snappier.", 8, 1, 20)).visible(() -> this.secRotate.get() && this.rotate.get());
         this.group("Prediction");
         this.secPrediction = this.add(new BoolSetting("Prediction Options", "Show the prediction options.", false));
         this.extrapolation = this.add(new BoolSetting("Extrapolation", "Predict where the target will be.", true)).visible(() -> this.secPrediction.get());
@@ -249,7 +242,6 @@ public class ZioCrystal extends Module {
     @Override
     public void onDisable() {
         this.restoreSwap();
-        this.releaseRotation();
         this.resetState();
     }
 
@@ -274,9 +266,9 @@ public class ZioCrystal extends Module {
         this.swapRestoreSlot = -1;
         this.silentSlot = -1;
         this.attacked.clear();
-        this.rotationTarget = null;
-        this.rotated = false;
-        this.renderRotating = false;
+        this.aimBase = null;
+        this.lastBreakBase = null;
+        this.lastFrameNs = 0L;
         this.info = null;
     }
 
@@ -285,18 +277,14 @@ public class ZioCrystal extends Module {
     @Override
     public void onTick() {
         if (mc.player == null || mc.world == null || mc.interactionManager == null || mc.getNetworkHandler() == null) {
-            this.rotationTarget = null;
-            this.rotated = false;
-            this.renderRotating = false;
+            this.aimBase = null;
             return;
         }
-        this.breakRotationRequested = false;
-        this.rotatedThisTick = false;
         this.runTick();
-        this.finishRotation();
     }
 
     private void runTick() {
+        this.aimBase = null;
         if (this.pauseEating.get() && mc.player.isUsingItem()) {
             return;
         }
@@ -315,6 +303,7 @@ public class ZioCrystal extends Module {
         this.info = this.target.getName().getString();
         this.runBreakCycle();
         this.runPlacementCycle();
+        this.aimBase = this.computeAimBase();
         long now = System.currentTimeMillis();
         if (this.attacked.size() > 64) {
             this.attacked.values().removeIf(t -> now - t > 2000L);
@@ -581,17 +570,13 @@ public class ZioCrystal extends Module {
     }
 
     private void attackCrystal(EndCrystalEntity crystal) {
-        Box b = crystal.getBoundingBox();
-        this.sendAttack(crystal, new Vec3d((b.minX + b.maxX) / 2.0, b.minY + (b.maxY - b.minY) * 0.25, (b.minZ + b.maxZ) / 2.0));
+        this.sendAttack(crystal);
+        this.lastBreakBase = crystal.getBlockPos().down();
         this.lastAttackedBase = crystal.getBlockPos().down();
         this.breakAt = System.currentTimeMillis();
     }
 
-    private void sendAttack(Entity entity, Vec3d rotationPoint) {
-        if (this.rotate.get() && this.rotateBreak.get()) {
-            this.rotateTo(rotationPoint);
-            this.breakRotationRequested = true;
-        }
+    private void sendAttack(Entity entity) {
         int weapon = this.weakness.get() == Weak.None ? -1 : this.weaknessSlot();
         boolean silent = false;
         if (weapon != -1) {
@@ -666,7 +651,8 @@ public class ZioCrystal extends Module {
         if (this.instant.get() == Instant.Strict && this.previousPlacement.equals(crystalPos)) {
             return;
         }
-        this.sendAttack(entity, spawn);
+        this.sendAttack(entity);
+        this.lastBreakBase = crystalPos.down();
         this.lastAttackedBase = crystalPos;
         this.previousPlacement = crystalPos;
         this.breakAt = System.currentTimeMillis();
@@ -753,9 +739,6 @@ public class ZioCrystal extends Module {
         if (this.placeRange.get().intValue() == this.placeWallRange.get().intValue() && direction.getAxis() != Direction.Axis.Y) {
             hit = hit.add(0.0, 0.5, 0.0);
         }
-        if (this.rotate.get() && this.rotatePlace.get() && !this.breakRotationRequested) {
-            this.rotateTo(hit);
-        }
         Hand hand = offhand ? Hand.OFF_HAND : Hand.MAIN_HAND;
         BlockHitResult result = new BlockHitResult(hit, direction, base, false);
         this.sendUse(hand, result);
@@ -841,9 +824,6 @@ public class ZioCrystal extends Module {
         if (!holding) {
             silent = this.beginSwap(slot, true);
         }
-        if (this.rotate.get() && this.rotatePlace.get() && !this.breakRotationRequested) {
-            this.rotateTo(result.getPos());
-        }
         Hand hand = offhand ? Hand.OFF_HAND : Hand.MAIN_HAND;
         this.sendUse(hand, result);
         mc.player.swingHand(hand);
@@ -851,74 +831,59 @@ public class ZioCrystal extends Module {
         this.basePlaceAt = now;
     }
 
-    // ------------------------------------------------------------------ rotation (silent, like zio)
+    // ------------------------------------------------------------------ rotate (smooth, real view)
 
-    /** Looks at {@code point} silently: sends the rotation with the position (before the action) and holds it for 400 ms. */
-    private void rotateTo(Vec3d point) {
-        this.rotationTarget = point;
-        this.rotationAt = System.currentTimeMillis();
-        this.sendRotation(point);
+    /** The obsidian block the crystal sits on: the one we just hit, else the current placement, else the last placed one. */
+    private BlockPos computeAimBase() {
+        long now = System.currentTimeMillis();
+        if (this.lastBreakBase != null && now - this.breakAt < 350L) {
+            return this.lastBreakBase;
+        }
+        if (this.placement != null) {
+            return this.placement.base();
+        }
+        if (this.lastPlacedBase != null && now - this.placeAt < 700L) {
+            return this.lastPlacedBase;
+        }
+        return null;
     }
 
-    private void sendRotation(Vec3d point) {
-        Vec3d e = mc.player.getEyePos();
-        double dx = point.x - e.x;
-        double dy = point.y - e.y;
-        double dz = point.z - e.z;
-        float yaw = (float) MathHelper.wrapDegrees(Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
-        float pitch = (float) MathHelper.wrapDegrees(Math.toDegrees(Math.atan2(-dy, Math.sqrt(dx * dx + dz * dz))));
-        mc.getNetworkHandler().sendPacket(new PlayerMoveC2SPacket.Full(mc.player.getX(), mc.player.getY(), mc.player.getZ(), yaw, pitch, mc.player.isOnGround(), mc.player.horizontalCollision));
-        float previousBody = this.renderRotating ? this.renderBodyYaw : mc.player.bodyYaw;
-        float diff = MathHelper.wrapDegrees(yaw - previousBody);
-        this.renderBodyYaw = Math.abs(diff) > 50.0f ? previousBody + (diff - Math.signum(diff) * 50.0f) : previousBody;
-        this.renderYaw = yaw;
-        this.renderPitch = pitch;
-        this.renderRotating = true;
-        this.rotated = true;
-        this.rotatedThisTick = true;
-    }
-
-    /** Keeps the rotation for 400 ms after the last action, then gives the real rotation back to the server. */
-    private void finishRotation() {
-        if (!this.rotate.get()) {
-            this.releaseRotation();
+    /**
+     * Runs every frame. Starts from the view you actually have right now, takes the shortest way round
+     * to the obsidian, eases out and never turns faster than Rotate Speed.
+     */
+    private void updateAim() {
+        long now = System.nanoTime();
+        double dt = this.lastFrameNs == 0L ? 0.0 : (now - this.lastFrameNs) / 1.0E9;
+        this.lastFrameNs = now;
+        dt = MathHelper.clamp(dt, 0.0, 0.05);
+        BlockPos aim = this.aimBase;
+        if (!this.rotate.get() || aim == null || dt <= 0.0 || mc.player == null || mc.currentScreen != null) {
             return;
         }
-        if (this.rotationTarget == null) {
+        Vec3d eyePos = mc.player.getEyePos();
+        double dx = aim.getX() + 0.5 - eyePos.x;
+        double dy = aim.getY() + 1.0 - eyePos.y;
+        double dz = aim.getZ() + 0.5 - eyePos.z;
+        float targetYaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
+        float targetPitch = (float) MathHelper.clamp(-Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))), -90.0, 90.0);
+        float currentYaw = mc.player.getYaw();
+        float currentPitch = mc.player.getPitch();
+        double yawDelta = MathHelper.wrapDegrees(targetYaw - currentYaw);
+        double pitchDelta = targetPitch - currentPitch;
+        double distance = Math.sqrt(yawDelta * yawDelta + pitchDelta * pitchDelta);
+        if (distance < 0.05) {
             return;
         }
-        if (System.currentTimeMillis() - this.rotationAt > 400L) {
-            this.releaseRotation();
-            return;
-        }
-        if (!this.rotatedThisTick) {
-            this.sendRotation(this.rotationTarget);
-        }
-    }
-
-    private void releaseRotation() {
-        this.rotationTarget = null;
-        this.renderRotating = false;
-        if (this.rotated && mc.player != null && mc.getNetworkHandler() != null) {
-            mc.getNetworkHandler().sendPacket(new PlayerMoveC2SPacket.Full(mc.player.getX(), mc.player.getY(), mc.player.getZ(), mc.player.getYaw(), mc.player.getPitch(), mc.player.isOnGround(), mc.player.horizontalCollision));
-        }
-        this.rotated = false;
-    }
-
-    public boolean isRenderRotating() {
-        return this.renderRotating && this.isActive();
-    }
-
-    public float renderBodyYaw() {
-        return this.renderBodyYaw;
-    }
-
-    public float renderYaw() {
-        return this.renderYaw;
-    }
-
-    public float renderPitch() {
-        return this.renderPitch;
+        double eased = distance * (1.0 - Math.exp(-this.rotateSmooth.get() * dt));
+        double step = Math.min(distance, Math.min(this.rotateSpeed.get() * dt, Math.max(eased, Math.min(distance, 0.25))));
+        double fraction = step / distance;
+        float newYaw = (float) (currentYaw + yawDelta * fraction);
+        float newPitch = (float) MathHelper.clamp(currentPitch + pitchDelta * fraction, -90.0, 90.0);
+        mc.player.setYaw(newYaw);
+        mc.player.setPitch(newPitch);
+        mc.player.lastYaw += newYaw - currentYaw;
+        mc.player.lastPitch += newPitch - currentPitch;
     }
 
     private Direction selectPlacementDirection(BlockPos base) {
@@ -1169,6 +1134,7 @@ public class ZioCrystal extends Module {
 
     @Override
     public void onRender(Render3D renderer) {
+        this.updateAim();
         if (!this.render.get() || this.renderBase == null) {
             return;
         }
