@@ -9,6 +9,7 @@ import dev.sober.render.Render3D;
 import dev.sober.render.ShapeMode;
 import dev.sober.setting.BoolSetting;
 import dev.sober.setting.ColorSetting;
+import dev.sober.setting.DoubleSetting;
 import dev.sober.setting.EnumSetting;
 import dev.sober.setting.IntSetting;
 import dev.sober.setting.Setting;
@@ -33,12 +34,15 @@ import net.minecraft.entity.decoration.EndCrystalEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.item.Items;
 import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
 import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
 import net.minecraft.registry.entry.RegistryEntry;
@@ -64,7 +68,9 @@ public class ZioCrystal extends Module {
 
     private enum Swap { None, Normal, Silent }
 
-    private enum Kind { None, Raytrace }
+    private enum Kind { None, Raytrace, Obsidian }
+
+    private enum Weak { None, Normal, Silent }
 
     private enum Lethality {
         None(false), Intersection(false), Pop(true), Kill(true);
@@ -77,6 +83,16 @@ public class ZioCrystal extends Module {
 
     private record TargetDamage(LivingEntity target, double damage, Lethality lethality) {}
 
+    // sections (click to expand)
+    private final Setting<Boolean> secPlace;
+    private final Setting<Boolean> secBreak;
+    private final Setting<Boolean> secFace;
+    private final Setting<Boolean> secBase;
+    private final Setting<Boolean> secRotate;
+    private final Setting<Boolean> secPrediction;
+    private final Setting<Boolean> secTargeting;
+    private final Setting<Boolean> secMisc;
+    private final Setting<Boolean> secRender;
     // place
     private final Setting<Boolean> place;
     private final Setting<Integer> placeDelay;
@@ -98,11 +114,20 @@ public class ZioCrystal extends Module {
     private final Setting<Boolean> antiSuicide;
     private final Setting<Instant> instant;
     private final Setting<Integer> ticksExisted;
+    private final Setting<Weak> weakness;
     // face place
     private final Setting<Boolean> facePlace;
     private final Setting<Integer> facePlaceHealth;
     private final Setting<Integer> facePlaceArmor;
     private final Setting<Boolean> facePlaceShield;
+    // base place
+    private final Setting<Boolean> basePlace;
+    private final Setting<Integer> basePlaceDelay;
+    private final Setting<Boolean> basePlaceAir;
+    // rotate
+    private final Setting<Boolean> rotate;
+    private final Setting<Boolean> rotatePlace;
+    private final Setting<Boolean> rotateBreak;
     // prediction
     private final Setting<Boolean> extrapolation;
     private final Setting<Integer> extrapolationTicks;
@@ -133,56 +158,76 @@ public class ZioCrystal extends Module {
     private long lastRenderAt;
     private BlockPos renderBase;
     private int swapRestoreSlot = -1;
+    private long basePlaceAt;
+    private boolean rotated;
     private int silentSlot = -1;
     private final Map<Integer, Long> attacked = new HashMap<>();
     private String info;
     private final BlockPos.Mutable scan = new BlockPos.Mutable();
 
     public ZioCrystal() {
-        super("Auto Crystal", "Places and breaks end crystals by damage (zio logic). Ranges and damage are in tenths (60 = 6.0).", Category.COMBAT);
+        super("Auto Crystal", "Places and breaks end crystals by damage (zio logic). Click a section to open its options.", Category.COMBAT);
         this.group("Place");
-        this.place = this.add(new BoolSetting("Place", "Place crystals.", true));
-        this.placeDelay = this.add(new IntSetting("Place Delay", "Delay between placements in ms.", 0, 0, 1000));
-        this.placeRange = this.add(new IntSetting("Place Range", "Max place range (tenths).", 60, 0, 60));
-        this.placeWallRange = this.add(new IntSetting("Place Wall Range", "Max place range through walls (tenths).", 60, 0, 60));
-        this.minDamage = this.add(new IntSetting("Min Damage", "Min damage to the target to place (tenths, 201 = lethal only).", 60, 1, 201));
-        this.maxSelfDamage = this.add(new IntSetting("Max Self Damage", "Max damage to you when placing (tenths).", 120, 0, 200));
-        this.damageRatio = this.add(new IntSetting("Damage Ratio", "Min target/self damage ratio (tenths, 10 = 1.0x).", 10, 5, 20));
-        this.oneTwelve = this.add(new BoolSetting("1.12", "Require two blocks of air above the base.", false));
-        this.lowerHitBox = this.add(new BoolSetting("Lower HitBox", "Use a shorter crystal hitbox for placement checks.", false));
-        this.sequential = this.add(new BoolSetting("Sequential", "Place again right after an instant break.", true));
+        this.secPlace = this.add(new BoolSetting("Place Options", "Show the place options.", false));
+        this.place = this.add(new BoolSetting("Place", "Place crystals.", true)).visible(() -> this.secPlace.get());
+        this.placeDelay = this.add(new IntSetting("Place Delay", "Delay between placements in ms.", 0, 0, 1000)).visible(() -> this.secPlace.get());
+        this.placeRange = this.add(new DoubleSetting("Place Range", "Max place range.", 6.0, 0.0, 6.0)).visible(() -> this.secPlace.get());
+        this.placeWallRange = this.add(new DoubleSetting("Place Wall Range", "Max place range through walls.", 6.0, 0.0, 6.0)).visible(() -> this.secPlace.get());
+        this.minDamage = this.add(new DoubleSetting("Min Damage", "Min damage to the target to place (20.1 = lethal only).", 6.0, 0.1, 20.1)).visible(() -> this.secPlace.get());
+        this.maxSelfDamage = this.add(new DoubleSetting("Max Self Damage", "Max damage to you when placing.", 12.0, 0.0, 20.0)).visible(() -> this.secPlace.get());
+        this.damageRatio = this.add(new DoubleSetting("Damage Ratio", "Min target damage / self damage ratio.", 1.0, 0.5, 2.0)).visible(() -> this.secPlace.get());
+        this.oneTwelve = this.add(new BoolSetting("1.12", "Require two blocks of air above the base.", false)).visible(() -> this.secPlace.get());
+        this.lowerHitBox = this.add(new BoolSetting("Lower HitBox", "Use a shorter crystal hitbox for placement checks.", false)).visible(() -> this.secPlace.get());
+        this.sequential = this.add(new BoolSetting("Sequential", "Place again right after an instant break.", true)).visible(() -> this.secPlace.get());
         this.group("Break");
-        this.breakCrystals = this.add(new BoolSetting("Break", "Break crystals.", true));
-        this.breakDelay = this.add(new IntSetting("Break Delay", "Delay between hits in ms.", 0, 0, 1000));
-        this.breakRange = this.add(new IntSetting("Break Range", "Max break range (tenths).", 60, 0, 60));
-        this.breakWallRange = this.add(new IntSetting("Break Wall Range", "Max break range through walls (tenths).", 60, 0, 60));
-        this.minBreakDamage = this.add(new IntSetting("Min Break Damage", "Min damage to the target to break (tenths).", 30, 1, 200));
-        this.maxBreakSelfDamage = this.add(new IntSetting("Max Break Self Damage", "Max damage to you when breaking (tenths).", 80, 0, 200));
-        this.antiSuicide = this.add(new BoolSetting("Anti Suicide", "Never hit a crystal that would kill you.", true));
-        this.instant = this.add(new EnumSetting<Instant>("Instant", "Hit the crystal the moment its spawn packet arrives.", Instant.Always));
-        this.ticksExisted = this.add(new IntSetting("Ticks Existed", "Min crystal age in ticks before hitting.", 2, 0, 40));
+        this.secBreak = this.add(new BoolSetting("Break Options", "Show the break options.", false));
+        this.breakCrystals = this.add(new BoolSetting("Break", "Break crystals.", true)).visible(() -> this.secBreak.get());
+        this.breakDelay = this.add(new IntSetting("Break Delay", "Delay between hits in ms.", 0, 0, 1000)).visible(() -> this.secBreak.get());
+        this.breakRange = this.add(new DoubleSetting("Break Range", "Max break range.", 6.0, 0.0, 6.0)).visible(() -> this.secBreak.get());
+        this.breakWallRange = this.add(new DoubleSetting("Break Wall Range", "Max break range through walls.", 6.0, 0.0, 6.0)).visible(() -> this.secBreak.get());
+        this.minBreakDamage = this.add(new DoubleSetting("Min Break Damage", "Min damage to the target to break.", 3.0, 0.1, 20.0)).visible(() -> this.secBreak.get());
+        this.maxBreakSelfDamage = this.add(new DoubleSetting("Max Break Self Damage", "Max damage to you when breaking.", 8.0, 0.0, 20.0)).visible(() -> this.secBreak.get());
+        this.antiSuicide = this.add(new BoolSetting("Anti Suicide", "Never hit a crystal that would kill you.", true)).visible(() -> this.secBreak.get());
+        this.instant = this.add(new EnumSetting<Instant>("Instant", "Hit the crystal the moment its spawn packet arrives.", Instant.Always)).visible(() -> this.secBreak.get());
+        this.ticksExisted = this.add(new IntSetting("Ticks Existed", "Min crystal age in ticks before hitting.", 2, 0, 40)).visible(() -> this.secBreak.get());
+        this.weakness = this.add(new EnumSetting<Weak>("Weakness", "With the Weakness effect, hit the crystal with a sword/axe/pickaxe from the hotbar.", Weak.None)).visible(() -> this.secBreak.get());
         this.group("Face Place");
-        this.facePlace = this.add(new BoolSetting("Face Place", "Lower the min damage in low health / armor situations.", false));
-        this.facePlaceHealth = this.add(new IntSetting("Face Place Health", "Target health to start face placing (tenths).", 40, 0, 360)).visible(() -> this.facePlace.get());
-        this.facePlaceArmor = this.add(new IntSetting("Face Place Armor %", "Lowest armor durability % to start face placing.", 10, 0, 100)).visible(() -> this.facePlace.get());
-        this.facePlaceShield = this.add(new BoolSetting("Face Place Shield", "Face place targets blocking with a shield.", false)).visible(() -> this.facePlace.get());
+        this.secFace = this.add(new BoolSetting("Face Place Options", "Show the face place options.", false));
+        this.facePlace = this.add(new BoolSetting("Face Place", "Lower the min damage in low health / armor situations.", false)).visible(() -> this.secFace.get());
+        this.facePlaceHealth = this.add(new DoubleSetting("Face Place Health", "Target health to start face placing.", 4.0, 0.0, 36.0)).visible(() -> this.secFace.get() && this.facePlace.get());
+        this.facePlaceArmor = this.add(new IntSetting("Face Place Armor %", "Lowest armor durability % to start face placing.", 10, 0, 100)).visible(() -> this.secFace.get() && this.facePlace.get());
+        this.facePlaceShield = this.add(new BoolSetting("ShieldBreaker", "Face place targets that are blocking with a shield.", false)).visible(() -> this.secFace.get() && this.facePlace.get());
+        this.group("Base Place");
+        this.secBase = this.add(new BoolSetting("Base Place Options", "Show the base place options.", false));
+        this.basePlace = this.add(new BoolSetting("BasePlace", "Place an obsidian base first where there is none.", false)).visible(() -> this.secBase.get());
+        this.basePlaceDelay = this.add(new IntSetting("Base Delay", "Delay between obsidian placements in ms.", 500, 0, 1000)).visible(() -> this.secBase.get() && this.basePlace.get());
+        this.basePlaceAir = this.add(new BoolSetting("Air", "Also try to place the obsidian with no support block.", false)).visible(() -> this.secBase.get() && this.basePlace.get());
+        this.group("Rotate");
+        this.secRotate = this.add(new BoolSetting("Rotate Options", "Show the rotate options.", false));
+        this.rotate = this.add(new BoolSetting("Rotate", "Silently look at the block / crystal (packet rotation).", false)).visible(() -> this.secRotate.get());
+        this.rotatePlace = this.add(new BoolSetting("Rotate Place", "Rotate when placing.", true)).visible(() -> this.secRotate.get() && this.rotate.get());
+        this.rotateBreak = this.add(new BoolSetting("Rotate Break", "Rotate when breaking.", true)).visible(() -> this.secRotate.get() && this.rotate.get());
         this.group("Prediction");
-        this.extrapolation = this.add(new BoolSetting("Extrapolation", "Predict where the target will be.", true));
-        this.extrapolationTicks = this.add(new IntSetting("Extrapolation Ticks", "How many ticks ahead to predict.", 4, 1, 8)).visible(() -> this.extrapolation.get());
+        this.secPrediction = this.add(new BoolSetting("Prediction Options", "Show the prediction options.", false));
+        this.extrapolation = this.add(new BoolSetting("Extrapolation", "Predict where the target will be.", true)).visible(() -> this.secPrediction.get());
+        this.extrapolationTicks = this.add(new IntSetting("Extrapolation Ticks", "How many ticks ahead to predict.", 4, 1, 8)).visible(() -> this.secPrediction.get() && this.extrapolation.get());
         this.group("Targeting");
-        this.targetRange = this.add(new IntSetting("Target Range", "Max distance to a target (tenths).", 120, 10, 160));
-        this.crystalRange = this.add(new IntSetting("Crystal Range", "Max distance from target to a crystal (tenths).", 80, 1, 120));
-        this.ignoreNakeds = this.add(new BoolSetting("Ignore Nakeds", "Skip targets with no armor.", false));
-        this.assumeBestArmor = this.add(new BoolSetting("Assume Best Armor", "Assume targets wear full protection armor.", false));
+        this.secTargeting = this.add(new BoolSetting("Targeting Options", "Show the targeting options.", false));
+        this.targetRange = this.add(new DoubleSetting("Target Range", "Max distance to a target.", 12.0, 1.0, 16.0)).visible(() -> this.secTargeting.get());
+        this.crystalRange = this.add(new DoubleSetting("Crystal Range", "Max distance from the target to a crystal.", 8.0, 0.1, 12.0)).visible(() -> this.secTargeting.get());
+        this.ignoreNakeds = this.add(new BoolSetting("Ignore Nakeds", "Skip targets with no armor.", false)).visible(() -> this.secTargeting.get());
+        this.assumeBestArmor = this.add(new BoolSetting("Assume Best Armor", "Assume targets wear full protection armor.", false)).visible(() -> this.secTargeting.get());
         this.group("Misc");
-        this.autoSwap = this.add(new EnumSetting<Swap>("Auto Swap", "Swap to crystals in the hotbar.", Swap.None));
-        this.swapBack = this.add(new BoolSetting("Swap Back", "Go back to the previous slot after placing.", true)).visible(() -> this.autoSwap.get() == Swap.Normal);
-        this.pauseEating = this.add(new BoolSetting("Pause Eating", "Pause while using an item.", false));
+        this.secMisc = this.add(new BoolSetting("Misc Options", "Show the misc options.", false));
+        this.autoSwap = this.add(new EnumSetting<Swap>("Auto Swap", "Swap to crystals in the hotbar.", Swap.None)).visible(() -> this.secMisc.get());
+        this.swapBack = this.add(new BoolSetting("Swap Back", "Go back to the previous slot after placing.", true)).visible(() -> this.secMisc.get() && this.autoSwap.get() == Swap.Normal);
+        this.pauseEating = this.add(new BoolSetting("Pause Eating", "Pause while using an item.", false)).visible(() -> this.secMisc.get());
         this.group("Render");
-        this.render = this.add(new BoolSetting("Render", "Draw the placed block.", true));
-        this.fill = this.add(new ColorSetting("Fill", "Fill color.", new Color(66, 135, 245, 40))).visible(() -> this.render.get());
-        this.outline = this.add(new ColorSetting("Outline", "Outline color.", new Color(66, 135, 245, 200))).visible(() -> this.render.get());
-        this.fadeTime = this.add(new IntSetting("Fade Time", "Fade out time in tenths of a second.", 10, 1, 15)).visible(() -> this.render.get());
+        this.secRender = this.add(new BoolSetting("Render Options", "Show the render options.", false));
+        this.render = this.add(new BoolSetting("Render", "Draw the placed block.", true)).visible(() -> this.secRender.get());
+        this.fill = this.add(new ColorSetting("Fill", "Fill color.", new Color(66, 135, 245, 40))).visible(() -> this.secRender.get() && this.render.get());
+        this.outline = this.add(new ColorSetting("Outline", "Outline color.", new Color(66, 135, 245, 200))).visible(() -> this.secRender.get() && this.render.get());
+        this.fadeTime = this.add(new DoubleSetting("Fade Time", "Fade out time in seconds.", 1.0, 0.1, 1.5)).visible(() -> this.secRender.get() && this.render.get());
     }
 
     // ------------------------------------------------------------------ lifecycle
@@ -295,7 +340,7 @@ public class ZioCrystal extends Module {
         double wallRange = this.placeWallRange.get() / 10.0;
         Placement current = this.placement;
         TargetDamage currentDamage = null;
-        if (current != null && this.canPlace(current.base())) {
+        if (current != null && this.canPlace(current.base(), current.kind() != Kind.Obsidian)) {
             currentDamage = this.damageForBase(current.base());
         }
         Placement best = null;
@@ -305,11 +350,16 @@ public class ZioCrystal extends Module {
             for (int oy = lo; oy < hi; ++oy) {
                 for (int oz = lo; oz < hi; ++oz) {
                     this.scan.set(this.eye.x + ox, this.eye.y + oy, this.eye.z + oz);
-                    if (!isBase(this.scan)) {
-                        continue;
+                    boolean hasBase = isBase(this.scan);
+                    boolean obsidian = false;
+                    if (!hasBase) {
+                        if (!this.basePlace.get() || !this.canBasePlace(this.scan)) {
+                            continue;
+                        }
+                        obsidian = true;
                     }
                     double distance = this.eye.distanceTo(Vec3d.ofCenter(this.scan));
-                    if (distance > range || distance > crystalReach || !this.canPlace(this.scan)) {
+                    if (distance > range || distance > crystalReach || !this.canPlace(this.scan, hasBase)) {
                         continue;
                     }
                     boolean visible = true;
@@ -332,7 +382,7 @@ public class ZioCrystal extends Module {
                     if (currentDamage != null && !current.base().equals(base) && Math.round(currentDamage.damage()) >= candidate.damage()) {
                         continue;
                     }
-                    Placement next = new Placement(base, candidate.target(), candidate.damage(), visible ? Kind.None : Kind.Raytrace);
+                    Placement next = new Placement(base, candidate.target(), candidate.damage(), obsidian ? Kind.Obsidian : (visible ? Kind.None : Kind.Raytrace));
                     best = better(next, best);
                 }
             }
@@ -399,8 +449,8 @@ public class ZioCrystal extends Module {
         return hit.getType() == HitResult.Type.MISS || allowed != null && hit.getBlockPos().equals(allowed);
     }
 
-    private boolean canPlace(BlockPos base) {
-        if (!isBase(base)) {
+    private boolean canPlace(BlockPos base, boolean needBase) {
+        if (needBase && !isBase(base)) {
             return false;
         }
         BlockPos space = base.up();
@@ -510,9 +560,50 @@ public class ZioCrystal extends Module {
     }
 
     private void sendAttack(Entity entity) {
+        if (this.rotate.get() && this.rotateBreak.get()) {
+            this.rotateTo(entity.getBoundingBox().getCenter());
+        }
+        int weapon = this.weakness.get() == Weak.None ? -1 : this.weaknessSlot();
+        boolean silent = false;
+        if (weapon != -1) {
+            silent = this.beginSwap(weapon, this.weakness.get() == Weak.Silent);
+        }
         mc.getNetworkHandler().sendPacket(PlayerInteractEntityC2SPacket.attack(entity, mc.player.isSneaking()));
         mc.getNetworkHandler().sendPacket(new HandSwingC2SPacket(Hand.MAIN_HAND));
+        this.endSwap(silent);
+        this.restoreRotation();
         this.attacked.put(entity.getId(), System.currentTimeMillis());
+    }
+
+    /** Hotbar slot of a weapon to use while Weakness stops bare hands from breaking crystals, or -1. */
+    private int weaknessSlot() {
+        StatusEffectInstance weak = mc.player.getStatusEffect(StatusEffects.WEAKNESS);
+        if (weak == null) {
+            return -1;
+        }
+        StatusEffectInstance strength = mc.player.getStatusEffect(StatusEffects.STRENGTH);
+        if (strength != null && strength.getAmplifier() > weak.getAmplifier()) {
+            return -1;
+        }
+        int held = mc.player.getInventory().getSelectedSlot();
+        if (isWeapon(mc.player.getInventory().getStack(held))) {
+            return -1;
+        }
+        int best = -1;
+        int bestRank = 0;
+        for (int i = 0; i < 9; ++i) {
+            ItemStack stack = mc.player.getInventory().getStack(i);
+            int rank = stack.isIn(ItemTags.SWORDS) ? 3 : stack.isIn(ItemTags.AXES) ? 2 : stack.isIn(ItemTags.PICKAXES) ? 1 : 0;
+            if (rank > bestRank) {
+                bestRank = rank;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    private static boolean isWeapon(ItemStack stack) {
+        return stack.isIn(ItemTags.SWORDS) || stack.isIn(ItemTags.AXES) || stack.isIn(ItemTags.PICKAXES);
     }
 
     /** Called from the entity spawn packet mixin: hit our crystal as soon as it exists. */
@@ -564,11 +655,17 @@ public class ZioCrystal extends Module {
             this.restoreSwap();
             return;
         }
+        BlockPos base = this.placement.base();
+        if (this.placement.kind() == Kind.Obsidian && !isBase(base)) {
+            if (this.basePlace.get()) {
+                this.runForcedPlacement(base);
+            }
+            return;
+        }
         if (System.currentTimeMillis() - this.placeAt < this.placeDelay.get()) {
             return;
         }
-        BlockPos base = this.placement.base();
-        if (!isBase(base) || !this.canPlace(base)) {
+        if (!isBase(base) || !this.canPlace(base, true)) {
             return;
         }
         double damage = this.explosionDamage(explosionPos(base), this.target, this.targetBounds(this.target));
@@ -584,33 +681,41 @@ public class ZioCrystal extends Module {
         }
         boolean offhand = mc.player.getOffHandStack().isOf(Items.END_CRYSTAL);
         boolean holding = offhand || mc.player.getMainHandStack().isOf(Items.END_CRYSTAL);
-        int slot = hotbarSlot();
-        boolean swapped = false;
+        boolean silent = false;
         if (!holding) {
+            int slot = hotbarSlot(Items.END_CRYSTAL);
             if (this.autoSwap.get() == Swap.None || slot == -1) {
                 return;
             }
-            int original = mc.player.getInventory().getSelectedSlot();
-            if (this.autoSwap.get() == Swap.Normal) {
-                if (this.swapBack.get() && this.swapRestoreSlot == -1) {
-                    this.swapRestoreSlot = original;
-                }
-                mc.player.getInventory().setSelectedSlot(slot);
-                mc.getNetworkHandler().sendPacket(new UpdateSelectedSlotC2SPacket(slot));
-            } else {
-                mc.getNetworkHandler().sendPacket(new UpdateSelectedSlotC2SPacket(slot));
-                this.silentSlot = slot;
-                swapped = true;
-            }
+            silent = this.beginSwap(slot, this.autoSwap.get() == Swap.Silent);
         }
-        this.placeCrystal(base, offhand, damage);
-        if (swapped) {
+        this.placeCrystal(base, offhand);
+        this.endSwap(silent);
+    }
+
+    /** Selects a hotbar slot for one action. Returns true when a silent swap must be ended with endSwap. */
+    private boolean beginSwap(int slot, boolean silent) {
+        if (silent) {
+            mc.getNetworkHandler().sendPacket(new UpdateSelectedSlotC2SPacket(slot));
+            this.silentSlot = slot;
+            return true;
+        }
+        if (this.swapBack.get() && this.swapRestoreSlot == -1) {
+            this.swapRestoreSlot = mc.player.getInventory().getSelectedSlot();
+        }
+        mc.player.getInventory().setSelectedSlot(slot);
+        mc.getNetworkHandler().sendPacket(new UpdateSelectedSlotC2SPacket(slot));
+        return false;
+    }
+
+    private void endSwap(boolean silent) {
+        if (silent) {
             mc.getNetworkHandler().sendPacket(new UpdateSelectedSlotC2SPacket(mc.player.getInventory().getSelectedSlot()));
             this.silentSlot = -1;
         }
     }
 
-    private void placeCrystal(BlockPos base, boolean offhand, double damage) {
+    private void placeCrystal(BlockPos base, boolean offhand) {
         Direction direction = this.selectPlacementDirection(base);
         if (direction == null) {
             return;
@@ -620,18 +725,128 @@ public class ZioCrystal extends Module {
         if (this.placeRange.get().intValue() == this.placeWallRange.get().intValue() && direction.getAxis() != Direction.Axis.Y) {
             hit = hit.add(0.0, 0.5, 0.0);
         }
+        if (this.rotate.get() && this.rotatePlace.get()) {
+            this.rotateTo(hit);
+        }
         Hand hand = offhand ? Hand.OFF_HAND : Hand.MAIN_HAND;
         BlockHitResult result = new BlockHitResult(hit, direction, base, false);
+        this.sendUse(hand, result);
+        mc.player.swingHand(hand);
+        this.restoreRotation();
+        this.lastPlacedBase = base;
+        this.renderBase = base;
+        this.lastRenderAt = System.currentTimeMillis();
+        this.placeAt = System.currentTimeMillis();
+    }
+
+    private void sendUse(Hand hand, BlockHitResult result) {
         try {
             ((SpeedMineSequenceAccessor) mc.interactionManager).sober$sendSequenced(mc.world, sequence -> new PlayerInteractBlockC2SPacket(hand, result, sequence));
         } catch (Throwable ignored) {
             mc.getNetworkHandler().sendPacket(new PlayerInteractBlockC2SPacket(hand, result, 0));
         }
+    }
+
+    // ------------------------------------------------------------------ base place (obsidian)
+
+    private boolean canBasePlace(BlockPos pos) {
+        BlockState state = mc.world.getBlockState(pos);
+        if (!state.isAir() && !state.isReplaceable()) {
+            return false;
+        }
+        if (hotbarSlot(Items.OBSIDIAN) == -1 && !mc.player.getOffHandStack().isOf(Items.OBSIDIAN)) {
+            return false;
+        }
+        if (this.findSupportDirection(pos) == null && !this.basePlaceAir.get()) {
+            return false;
+        }
+        Box box = new Box(pos);
+        for (Entity entity : mc.world.getEntities()) {
+            if (entity == null || entity.isRemoved() || entity instanceof EndCrystalEntity || entity instanceof ItemEntity) {
+                continue;
+            }
+            if (entity.getBoundingBox().intersects(box)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private Direction findSupportDirection(BlockPos pos) {
+        Direction best = null;
+        double bestDistance = Double.MAX_VALUE;
+        double reach = this.placeRange.get() / 10.0;
+        for (Direction dir : Direction.values()) {
+            BlockPos neighbor = pos.offset(dir);
+            BlockState state = mc.world.getBlockState(neighbor);
+            if (state.isAir() || state.isReplaceable() || state.getCollisionShape(mc.world, neighbor).isEmpty()) {
+                continue;
+            }
+            double distance = this.eye.distanceTo(Vec3d.ofCenter(neighbor).offset(dir.getOpposite(), 0.5));
+            if (distance <= reach && distance < bestDistance) {
+                bestDistance = distance;
+                best = dir;
+            }
+        }
+        return best;
+    }
+
+    private void runForcedPlacement(BlockPos base) {
+        long now = System.currentTimeMillis();
+        if (now - this.basePlaceAt < Math.max(50L, this.basePlaceDelay.get())) {
+            return;
+        }
+        boolean offhand = mc.player.getOffHandStack().isOf(Items.OBSIDIAN);
+        boolean holding = offhand || mc.player.getMainHandStack().isOf(Items.OBSIDIAN);
+        int slot = hotbarSlot(Items.OBSIDIAN);
+        if (!holding && (slot == -1 || this.autoSwap.get() == Swap.None)) {
+            return;
+        }
+        Direction support = this.findSupportDirection(base);
+        BlockHitResult result;
+        if (support != null) {
+            BlockPos neighbor = base.offset(support);
+            Direction face = support.getOpposite();
+            result = new BlockHitResult(Vec3d.ofCenter(neighbor).offset(face, 0.5), face, neighbor, false);
+        } else if (this.basePlaceAir.get()) {
+            result = new BlockHitResult(Vec3d.ofCenter(base), Direction.DOWN, base, false);
+        } else {
+            return;
+        }
+        boolean silent = false;
+        if (!holding) {
+            silent = this.beginSwap(slot, true);
+        }
+        if (this.rotate.get() && this.rotatePlace.get()) {
+            this.rotateTo(result.getPos());
+        }
+        Hand hand = offhand ? Hand.OFF_HAND : Hand.MAIN_HAND;
+        this.sendUse(hand, result);
         mc.player.swingHand(hand);
-        this.lastPlacedBase = base;
-        this.renderBase = base;
-        this.lastRenderAt = System.currentTimeMillis();
-        this.placeAt = System.currentTimeMillis();
+        this.restoreRotation();
+        this.endSwap(silent);
+        this.basePlaceAt = now;
+    }
+
+    // ------------------------------------------------------------------ rotation (packet only)
+
+    private void rotateTo(Vec3d point) {
+        Vec3d e = mc.player.getEyePos();
+        double dx = point.x - e.x;
+        double dy = point.y - e.y;
+        double dz = point.z - e.z;
+        float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
+        float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+        mc.getNetworkHandler().sendPacket(new PlayerMoveC2SPacket.LookAndOnGround(yaw, pitch, mc.player.isOnGround(), mc.player.horizontalCollision));
+        this.rotated = true;
+    }
+
+    private void restoreRotation() {
+        if (!this.rotated || mc.player == null || mc.getNetworkHandler() == null) {
+            return;
+        }
+        mc.getNetworkHandler().sendPacket(new PlayerMoveC2SPacket.LookAndOnGround(mc.player.getYaw(), mc.player.getPitch(), mc.player.isOnGround(), mc.player.horizontalCollision));
+        this.rotated = false;
     }
 
     private Direction selectPlacementDirection(BlockPos base) {
@@ -652,9 +867,9 @@ public class ZioCrystal extends Module {
         return best;
     }
 
-    private static int hotbarSlot() {
+    private static int hotbarSlot(Item item) {
         for (int i = 0; i < 9; ++i) {
-            if (mc.player.getInventory().getStack(i).isOf(Items.END_CRYSTAL)) {
+            if (mc.player.getInventory().getStack(i).isOf(item)) {
                 return i;
             }
         }
@@ -665,6 +880,7 @@ public class ZioCrystal extends Module {
         if (mc.player == null) {
             return;
         }
+        this.restoreRotation();
         if (this.swapRestoreSlot != -1) {
             mc.player.getInventory().setSelectedSlot(this.swapRestoreSlot);
             this.swapRestoreSlot = -1;
@@ -686,7 +902,7 @@ public class ZioCrystal extends Module {
             if (entity instanceof PlayerEntity player && lowestArmorPercent(player) <= this.facePlaceArmor.get()) {
                 return 0.6;
             }
-            if (entity.isUsingItem() && entity.getActiveItem().isOf(Items.SHIELD) && this.facePlaceShield.get()) {
+            if (entity.isBlocking() && this.facePlaceShield.get()) {
                 return 0.6;
             }
         }
