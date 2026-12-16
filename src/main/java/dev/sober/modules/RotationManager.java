@@ -110,7 +110,8 @@ public final class RotationManager {
         float targetPitch = hasWant ? wantPitch : camPitch;
         double dy = MathHelper.wrapDegrees(targetYaw - curYaw);
         double dp = targetPitch - curPitch;
-        if (Math.abs(dy) < 0.2 && Math.abs(dp) < 0.2) {
+        double eps = Math.max(0.2, gcdStep() * 0.6);
+        if (Math.abs(dy) < eps && Math.abs(dp) < eps) {
             if (!hasWant) {
                 engaged = false;
                 SilentRotation.clear();
