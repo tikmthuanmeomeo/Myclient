@@ -123,7 +123,7 @@ public class FakePlayer extends Module {
         if (this.fake == null || this.fake.getEntityPos().distanceTo(at) > 12.0) {
             return;
         }
-        ZioCrystal crystal = SoberClient.MODULES.get(ZioCrystal.class);
+        ZenoCrystal crystal = SoberClient.MODULES.get(ZenoCrystal.class);
         if (crystal == null) {
             return;
         }

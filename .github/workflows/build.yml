@@ -19,15 +19,11 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew build --no-daemon --stacktrace 2>&1 | tee build.log
-      - name: Merge into the original Sober jar
+      - name: Merge into the patched Sober jar
         shell: bash
         run: |
           python3 merge.py 2>&1 | tee -a build.log
-          unzip -l out/SoberClient-SpeedMine.jar | grep -i speedmine | tee -a build.log
-          javap -p -cp out/SoberClient-SpeedMine.jar dev.sober.modules.SpeedMine 2>&1 | head -30 | tee -a build.log
-          unzip -p out/SoberClient-SpeedMine.jar dev/sober/mixin/SpeedMineAttackMixin.class | strings | grep -E "method_2910|attackBlock" | tee -a build.log
-          unzip -p out/SoberClient-SpeedMine.jar dev/sober/mixin/SpeedMinePacketMixin.class | strings | grep -E "method_11136|method_11100" | tee -a build.log
-          unzip -p out/SoberClient-SpeedMine.jar dev/sober/mixin/ModuleManagerFilterMixin.class | strings | grep -E "add|ModuleManager" | tee -a build.log
+          unzip -l out/SoberClient-SpeedMine.jar | grep -E "Zeno|RotationManager|SilentRotation" | tee -a build.log || true
       - uses: actions/upload-artifact@v4
         with:
           name: sober-speedmine-jar

@@ -7,9 +7,11 @@
     "SpeedMineSequenceAccessor",
     "SpeedMinePacketMixin",
     "ModuleManagerFilterMixin",
-    "ZioCrystalSpawnMixin",
-    "ZioCrystalMovementMixin",
-    "ZioCrystalRenderMixin"
+    "RotationSyncMixin",
+    "SilentMovementMixin",
+    "InputForwardMixin",
+    "PlayerInputPacketMixin",
+    "SilentModelMixin"
   ],
   "injectors": { "defaultRequire": 0 }
 }
