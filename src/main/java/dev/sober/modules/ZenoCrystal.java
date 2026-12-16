@@ -110,6 +110,7 @@ public class ZenoCrystal extends Module {
     private long nextPlaceAt;
     private long nextBreakAt;
     private long obsidianAt;
+    private long scanAfter;
     private long pausedUntil;
     private LivingEntity lastTarget;
     private int alignedTicks;
@@ -206,6 +207,7 @@ public class ZenoCrystal extends Module {
         this.nextPlaceAt = 0L;
         this.nextBreakAt = 0L;
         this.obsidianAt = 0L;
+        this.scanAfter = 0L;
         this.pausedUntil = 0L;
         this.lastTarget = null;
         this.alignedTicks = 0;
@@ -343,18 +345,26 @@ public class ZenoCrystal extends Module {
 
     /** Best target for an explosion at {@code explosion}, or null when it is not worth it / too dangerous. */
     private Scored score(Vec3d explosion) {
+        List<LivingEntity> eligible = null;
+        for (LivingEntity target : this.targets) {
+            if (ExplosionMath.rawBound(explosion, this.boundsFor(target), ExplosionMath.CRYSTAL) >= this.neededDamage(target)) {
+                if (eligible == null) {
+                    eligible = new ArrayList<>(2);
+                }
+                eligible.add(target);
+            }
+        }
+        if (eligible == null) {
+            return null;
+        }
         double self = ExplosionMath.damage(explosion, mc.player, mc.player.getBoundingBox(), ExplosionMath.CRYSTAL);
         if (this.antiSelf.get() && (self >= ExplosionMath.health(mc.player) || self > d(this.maxSelfDamage))) {
             return null;
         }
         Scored best = null;
-        for (LivingEntity target : this.targets) {
-            Box bounds = this.boundsFor(target);
+        for (LivingEntity target : eligible) {
             double need = this.neededDamage(target);
-            if (ExplosionMath.rawBound(explosion, bounds, ExplosionMath.CRYSTAL) < need) {
-                continue;
-            }
-            double damage = ExplosionMath.damage(explosion, target, bounds, ExplosionMath.CRYSTAL);
+            double damage = ExplosionMath.damage(explosion, target, this.boundsFor(target), ExplosionMath.CRYSTAL);
             if (damage < need || damage <= 0.0) {
                 continue;
             }
@@ -381,6 +391,10 @@ public class ZenoCrystal extends Module {
                 continue;
             }
             Box box = crystal.getBoundingBox();
+            double reachSq = (d(this.breakRange) + 1.5) * (d(this.breakRange) + 1.5);
+            if (eye.squaredDistanceTo(box.getCenter()) > reachSq) {
+                continue;
+            }
             Vec3d point = this.visiblePoint(eye, box);
             if (point == null || eye.distanceTo(point) > d(this.breakRange)) {
                 continue;
@@ -429,7 +443,23 @@ public class ZenoCrystal extends Module {
         return state.isOf(Blocks.OBSIDIAN) || state.isOf(Blocks.BEDROCK);
     }
 
-    private static boolean spaceFree(BlockPos base) {
+    /** Entities that can block a crystal / obsidian spot, gathered once per scan. */
+    private final List<Entity> blockers = new ArrayList<>();
+
+    private void gatherBlockers() {
+        this.blockers.clear();
+        Vec3d at = mc.player.getEntityPos();
+        for (Entity entity : mc.world.getEntities()) {
+            if (entity == null || entity.isRemoved() || !entity.isAlive() || entity instanceof EndCrystalEntity) {
+                continue;
+            }
+            if (entity.squaredDistanceTo(at) <= 20.0 * 20.0) {
+                this.blockers.add(entity);
+            }
+        }
+    }
+
+    private boolean spaceFree(BlockPos base) {
         BlockPos space = base.up();
         BlockState state = mc.world.getBlockState(space);
         boolean clear = state.isAir() || state.isOf(Blocks.FIRE);
@@ -437,10 +467,7 @@ public class ZenoCrystal extends Module {
             return false;
         }
         Box collision = new Box(space).withMaxY(space.getY() + 2);
-        for (Entity entity : mc.world.getEntities()) {
-            if (entity == null || entity.isRemoved() || !entity.isAlive() || entity instanceof EndCrystalEntity) {
-                continue;
-            }
+        for (Entity entity : this.blockers) {
             if (entity.getBoundingBox().intersects(collision)) {
                 return false;
             }
@@ -464,9 +491,12 @@ public class ZenoCrystal extends Module {
     }
 
     private boolean runPlace(long now) {
-        if (!this.place.get() || now < this.nextPlaceAt) {
+        if (!this.place.get() || now < this.nextPlaceAt || now < this.scanAfter) {
             return false;
         }
+        this.gatherBlockers();
+        boolean haveObsidian = this.placeObsidian.get() && now >= this.obsidianAt
+            && (this.autoSwitch.get() ? ZenoUtil.hotbarSlot(Items.OBSIDIAN) != -1 : mc.player.getMainHandStack().isOf(Items.OBSIDIAN));
         double reach = d(this.placeRange);
         Vec3d eye = mc.player.getEyePos();
         Candidate best = null;
@@ -498,13 +528,17 @@ public class ZenoCrystal extends Module {
                         if (candidate != null && (best == null || candidate.value() > best.value())) {
                             best = candidate;
                         }
-                    } else if (this.placeObsidian.get() && this.obsidianSpot(base)) {
+                    } else if (haveObsidian && this.obsidianSpot(base)) {
                         airSpots.add(base);
                     }
                 }
             }
         }
-        if (this.placeObsidian.get() && !airSpots.isEmpty() && now >= this.obsidianAt) {
+        if (haveObsidian && !airSpots.isEmpty()) {
+            airSpots.sort(java.util.Comparator.comparingDouble(b -> -this.cheapBound(b)));
+            if (airSpots.size() > 8) {
+                airSpots = new ArrayList<>(airSpots.subList(0, 8));
+            }
             for (BlockPos base : airSpots) {
                 Scored scored = this.score(Vec3d.ofCenter(base, 1.0));
                 if (scored == null) {
@@ -528,9 +562,20 @@ public class ZenoCrystal extends Module {
             if (this.info == null || !this.info.startsWith("Paused")) {
                 this.info = "No crystal spot";
             }
+            this.scanAfter = now + 100L;
             return false;
         }
         return this.placeCrystalAt(best, now);
+    }
+
+    /** Best raw damage bound over all targets for a crystal above {@code base}; used to rank obsidian spots cheaply. */
+    private double cheapBound(BlockPos base) {
+        double best = 0.0;
+        Vec3d at = Vec3d.ofCenter(base, 1.0);
+        for (LivingEntity target : this.targets) {
+            best = Math.max(best, ExplosionMath.rawBound(at, this.boundsFor(target), ExplosionMath.CRYSTAL));
+        }
+        return best;
     }
 
     private boolean obsidianSpot(BlockPos base) {
@@ -545,8 +590,8 @@ public class ZenoCrystal extends Module {
             return false;
         }
         Box box = new Box(base);
-        for (Entity entity : mc.world.getEntities()) {
-            if (entity != null && !entity.isRemoved() && entity.isAlive() && !(entity instanceof EndCrystalEntity) && entity.getBoundingBox().intersects(box)) {
+        for (Entity entity : this.blockers) {
+            if (entity.getBoundingBox().intersects(box)) {
                 return false;
             }
         }

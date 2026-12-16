@@ -240,6 +240,17 @@ public class ZenoAnchor extends Module {
         }
         Plan best = null;
         for (BlockPos pos : spots) {
+            Vec3d center = Vec3d.ofCenter(pos);
+            boolean hopeless = true;
+            for (LivingEntity target : targets) {
+                if (ExplosionMath.rawBound(center, target.getBoundingBox(), ExplosionMath.ANCHOR) >= d(this.minDamage)) {
+                    hopeless = false;
+                    break;
+                }
+            }
+            if (hopeless) {
+                continue;
+            }
             BlockState state = mc.world.getBlockState(pos);
             boolean existing = state.isOf(Blocks.RESPAWN_ANCHOR);
             if (!existing) {
@@ -252,7 +263,6 @@ public class ZenoAnchor extends Module {
             } else if (state.get(RespawnAnchorBlock.CHARGES) == 0 && !haveGlowstone) {
                 continue;
             }
-            Vec3d center = Vec3d.ofCenter(pos);
             LivingEntity bestTarget = null;
             double bestDamage = 0.0;
             for (LivingEntity target : targets) {
@@ -286,6 +296,7 @@ public class ZenoAnchor extends Module {
             }
         }
         if (best == null) {
+            this.nextAt = mc.world.getTime() + 10L;
             this.info = !haveAnchorItem ? "No respawn anchors in hotbar" : !haveGlowstone ? "No glowstone in hotbar" : "No anchor spot reaches Min Damage";
         }
         return best;
