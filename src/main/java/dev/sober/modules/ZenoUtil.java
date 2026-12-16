@@ -129,4 +129,109 @@ public final class ZenoUtil {
         int hi = Math.max(a, b);
         return lo + (long) (Math.random() * (hi - lo + 1));
     }
+
+    // ------------------------------------------------------------------ rays (what the crosshair would really hit)
+
+    private static final double[][] FACE_SAMPLES = {{0.5, 0.5}, {0.15, 0.15}, {0.15, 0.85}, {0.85, 0.15}, {0.85, 0.85}};
+    private static final Direction[] FACE_ORDER = {Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST, Direction.DOWN};
+
+    public static Vec3d lookVector(float yaw, float pitch) {
+        float f = pitch * 0.017453292f;
+        float g = -yaw * 0.017453292f;
+        float h = (float) Math.cos(g);
+        float i = (float) Math.sin(g);
+        float j = (float) Math.cos(f);
+        float k = (float) Math.sin(f);
+        return new Vec3d(i * j, -k, h * j);
+    }
+
+    /** The block hit by a ray from the eye along {@code dir} (up to reach) if it is {@code pos}, else null. */
+    public static BlockHitResult rayBlockFrom(BlockPos pos, double reach, Vec3d dir) {
+        Vec3d eye = mc.player.getEyePos();
+        Vec3d end = eye.add(dir.normalize().multiply(reach));
+        BlockHitResult hit = mc.world.raycast(new RaycastContext(eye, end, RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, mc.player));
+        return hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(pos) ? hit : null;
+    }
+
+    /** What a ray along the given rotation hits, if that is block {@code pos}. */
+    public static BlockHitResult rayBlock(BlockPos pos, double reach, float yaw, float pitch) {
+        return rayBlockFrom(pos, reach, lookVector(yaw, pitch));
+    }
+
+    /** True when a ray along the rotation hits the entity's box before any block. */
+    public static boolean rayEntity(Entity entity, double reach, float yaw, float pitch) {
+        Vec3d eye = mc.player.getEyePos();
+        Vec3d end = eye.add(lookVector(yaw, pitch).multiply(reach));
+        java.util.Optional<Vec3d> hit = entity.getBoundingBox().expand(entity.getTargetingMargin()).raycast(eye, end);
+        return hit.isPresent() && eye.distanceTo(hit.get()) <= reach && canSee(eye, hit.get(), null);
+    }
+
+    /** Sample points on the faces of {@code pos} that face the eye. */
+    public static List<Vec3d> adjacentFaces(BlockPos pos, Vec3d eye) {
+        List<Vec3d> out = new ArrayList<>(15);
+        Vec3d center = Vec3d.ofCenter(pos);
+        for (Direction d : FACE_ORDER) {
+            int nx = d.getOffsetX();
+            int ny = d.getOffsetY();
+            int nz = d.getOffsetZ();
+            double facing = (eye.x - center.x - nx * 0.5) * nx + (eye.y - center.y - ny * 0.5) * ny + (eye.z - center.z - nz * 0.5) * nz;
+            if (facing <= 0.0) {
+                continue;
+            }
+            for (double[] s : FACE_SAMPLES) {
+                double a = s[0];
+                double b = s[1];
+                switch (d.getAxis()) {
+                    case Y -> out.add(new Vec3d(pos.getX() + a, pos.getY() + (ny > 0 ? 1 : 0), pos.getZ() + b));
+                    case X -> out.add(new Vec3d(pos.getX() + (nx > 0 ? 1 : 0), pos.getY() + a, pos.getZ() + b));
+                    default -> out.add(new Vec3d(pos.getX() + a, pos.getY() + b, pos.getZ() + (nz > 0 ? 1 : 0)));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** A real ray hit on a visible face of {@code pos} within reach (prefers {@code prefer} when given), or null. */
+    public static BlockHitResult visibleHit(BlockPos pos, double reach, Vec3d prefer) {
+        Vec3d eye = mc.player.getEyePos();
+        if (prefer != null) {
+            BlockHitResult hit = rayBlockFrom(pos, reach, prefer.subtract(eye));
+            if (hit != null) {
+                return hit;
+            }
+        }
+        for (Vec3d p : adjacentFaces(pos, eye)) {
+            if (eye.squaredDistanceTo(p) > reach * reach) {
+                continue;
+            }
+            BlockHitResult hit = rayBlockFrom(pos, reach, p.subtract(eye));
+            if (hit != null) {
+                return hit;
+            }
+        }
+        return null;
+    }
+
+    /** A point inside the entity's box that is in reach and not behind a block; keeps {@code prefer} while it still works. */
+    public static Vec3d entityAimPoint(Entity entity, double reach, Vec3d prefer) {
+        Vec3d eye = mc.player.getEyePos();
+        net.minecraft.util.math.Box box = entity.getBoundingBox();
+        if (prefer != null && box.contains(prefer) && eye.distanceTo(prefer) <= reach && canSee(eye, prefer, null)) {
+            return prefer;
+        }
+        Vec3d c = box.getCenter();
+        double hx = (box.maxX - box.minX) * 0.35;
+        double hy = (box.maxY - box.minY) * 0.35;
+        double hz = (box.maxZ - box.minZ) * 0.35;
+        Vec3d[] candidates = {
+            c, c.add(0, hy, 0), c.add(0, -hy, 0), c.add(hx, 0, 0), c.add(-hx, 0, 0), c.add(0, 0, hz), c.add(0, 0, -hz),
+            c.add(hx, hy, hz), c.add(-hx, hy, -hz), c.add(hx, -hy, -hz), c.add(-hx, -hy, hz)
+        };
+        for (Vec3d p : candidates) {
+            if (eye.distanceTo(p) <= reach && canSee(eye, p, null)) {
+                return p;
+            }
+        }
+        return null;
+    }
 }

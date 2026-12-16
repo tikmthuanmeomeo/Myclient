@@ -38,6 +38,11 @@ public final class ExplosionMath {
 
     /** Damage {@code entity} takes from an explosion of the given power at {@code explosion}, with its box at {@code bounds}. */
     public static double damage(Vec3d explosion, LivingEntity entity, Box bounds, double power) {
+        return damage(explosion, entity, bounds, power, null);
+    }
+
+    /** Same, treating {@code solid} (a block that is about to be placed) as an obstacle for the explosion rays. */
+    public static double damage(Vec3d explosion, LivingEntity entity, Box bounds, double power, net.minecraft.util.math.BlockPos solid) {
         if (entity instanceof PlayerEntity p && (p.isCreative() || p.isSpectator())) {
             return 0.0;
         }
@@ -47,7 +52,7 @@ public final class ExplosionMath {
         if (normalized > 1.0) {
             return 0.0;
         }
-        float exposure = exposure(explosion, entity, bounds);
+        float exposure = exposure(explosion, entity, bounds, solid == null ? null : new Box(solid));
         double impact = (1.0 - normalized) * exposure;
         double raw = (impact * impact + impact) / 2.0 * 7.0 * diameter;
         float damage = (float) (raw + 1.0);
@@ -69,6 +74,10 @@ public final class ExplosionMath {
     }
 
     public static float exposure(Vec3d explosion, LivingEntity entity, Box bounds) {
+        return exposure(explosion, entity, bounds, null);
+    }
+
+    public static float exposure(Vec3d explosion, LivingEntity entity, Box bounds, Box solidBox) {
         double stepX = 1.0 / ((bounds.maxX - bounds.minX) * 2.0 + 1.0);
         double stepY = 1.0 / ((bounds.maxY - bounds.minY) * 2.0 + 1.0);
         double stepZ = 1.0 / ((bounds.maxZ - bounds.minZ) * 2.0 + 1.0);
@@ -85,8 +94,9 @@ public final class ExplosionMath {
                     double sx = MathHelper.lerp(fx, bounds.minX, bounds.maxX) + offsetX;
                     double sy = MathHelper.lerp(fy, bounds.minY, bounds.maxY);
                     double sz = MathHelper.lerp(fz, bounds.minZ, bounds.maxZ) + offsetZ;
-                    BlockHitResult hit = mc.world.raycast(new RaycastContext(new Vec3d(sx, sy, sz), explosion, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, entity));
-                    if (hit.getType() == HitResult.Type.MISS) {
+                    Vec3d start = new Vec3d(sx, sy, sz);
+                    BlockHitResult hit = mc.world.raycast(new RaycastContext(start, explosion, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, entity));
+                    if (hit.getType() == HitResult.Type.MISS && (solidBox == null || solidBox.raycast(start, explosion).isEmpty())) {
                         ++visible;
                     }
                     ++total;
