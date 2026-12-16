@@ -1,0 +1,64 @@
+Downloading https://services.gradle.org/distributions/gradle-9.2.0-bin.zip
+............10%.............20%.............30%.............40%.............50%.............60%.............70%.............80%.............90%.............100%
+
+Welcome to Gradle 9.2.0!
+
+Here are the highlights of this release:
+ - Windows ARM support
+ - Improved publishing APIs
+ - Better guidance for dependency verification failures
+
+For more details see https://docs.gradle.org/9.2.0/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.2.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :
+Fabric Loom: 1.14.10
+
+> Task :compileJava
+> Task :processResources
+> Task :classes
+> Task :jar
+> Task :processIncludeJars
+> Task :compileTestJava NO-SOURCE
+> Task :processTestResources NO-SOURCE
+> Task :testClasses UP-TO-DATE
+> Task :test NO-SOURCE
+> Task :validateAccessWidener NO-SOURCE
+> Task :check UP-TO-DATE
+Cannot remap method_62604 because it does not exists in any of the targets [net/minecraft/client/render/entity/PlayerEntityRenderer]
+Cannot remap method_52787 because it does not exists in any of the targets [net/minecraft/client/network/ClientCommonNetworkHandler]
+Cannot remap method_2910 because it does not exists in any of the targets [net/minecraft/client/network/ClientPlayerInteractionManager]
+Cannot remap method_11136 because it does not exists in any of the targets [net/minecraft/client/network/ClientPlayNetworkHandler]
+Cannot remap method_11100 because it does not exists in any of the targets [net/minecraft/client/network/ClientPlayNetworkHandler]
+Cannot remap method_41931 because it does not exists in any of the targets [net/minecraft/client/network/ClientPlayerInteractionManager] or their parents.
+Cannot remap method_3136 because it does not exists in any of the targets [net/minecraft/client/network/ClientPlayerEntity]
+Cannot remap method_3136 because it does not exists in any of the targets [net/minecraft/client/network/ClientPlayerEntity]
+Cannot remap method_20622 because it does not exists in any of the targets [net/minecraft/client/input/Input]
+Cannot remap method_3136 because it does not exists in any of the targets [net/minecraft/client/network/ClientPlayerEntity]
+> Task :remapJar
+> Task :remapSourcesJar SKIPPED
+> Task :assemble
+> Task :build
+
+BUILD SUCCESSFUL in 1m 8s
+5 actionable tasks: 5 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.2.0/userguide/configuration_cache_enabling.html
+wrote out/SoberClient-SpeedMine.jar new entries: 36
+     6567  2026-12-16 23:34   dev/sober/modules/RotationManager.class
+     1469  2026-12-16 23:34   dev/sober/modules/SilentRotation.class
+     2253  2026-12-16 23:34   dev/sober/modules/ZenoAnchor$Plan.class
+     1237  2026-12-16 23:34   dev/sober/modules/ZenoAnchor$Rotation.class
+     1224  2026-12-16 23:34   dev/sober/modules/ZenoAnchor$Shield.class
+    20528  2026-12-16 23:34   dev/sober/modules/ZenoAnchor.class
+     1316  2026-12-16 23:34   dev/sober/modules/ZenoCrystal$ObsidianMode.class
+     3168  2026-12-16 23:34   dev/sober/modules/ZenoCrystal$Plan.class
+     1245  2026-12-16 23:34   dev/sober/modules/ZenoCrystal$Rotation.class
+     2111  2026-12-16 23:34   dev/sober/modules/ZenoCrystal$Snapshot.class
+     1682  2026-12-16 23:34   dev/sober/modules/ZenoCrystal$Spot.class
+    37810  2026-12-16 23:34   dev/sober/modules/ZenoCrystal.class
+      772  2026-12-16 23:34   dev/sober/modules/ZenoUtil$1.class
+    14459  2026-12-16 23:34   dev/sober/modules/ZenoUtil.class
+     1213  2026-12-16 23:34   dev/sober/modules/ZenoWeb$Rotation.class
+    12858  2026-12-16 23:34   dev/sober/modules/ZenoWeb.class
