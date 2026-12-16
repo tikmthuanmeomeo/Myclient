@@ -53,7 +53,17 @@ public class ZenoCrystal extends Module {
     }
 
     /** One chosen action. crystal != null: break it. support != null: place obsidian against it. Otherwise: crystal on base. */
-    private record Plan(BlockPos base, EndCrystalEntity crystal, LivingEntity victim, long created, Vec3d aim, BlockHitResult support) {
+    private record Plan(BlockPos base, EndCrystalEntity crystal, LivingEntity victim, long created, Vec3d aim, BlockHitResult support, double value) {
+        Plan renewed(long tick) {
+            return new Plan(this.base, this.crystal, this.victim, tick, this.aim, this.support, this.value);
+        }
+
+        boolean sameAction(Plan other) {
+            if (this.crystal != null || other.crystal != null) {
+                return this.crystal == other.crystal;
+            }
+            return this.base != null && this.base.equals(other.base) && (this.support == null) == (other.support == null);
+        }
     }
 
     private record Spot(BlockPos pos, double distance) {
@@ -257,6 +267,9 @@ public class ZenoCrystal extends Module {
             this.runPlan(this.plan, tick);
             return;
         }
+        // time to score again: keep the current action when it is still valid and nothing is clearly better,
+        // so the head does not flip between two nearly equal spots
+        Plan old = this.plan != null && this.planValid(this.plan, tick) ? this.plan : null;
         this.plan = null;
         List<LivingEntity> targets = ZenoUtil.targets(d(this.targetRange), this.players.get(), this.mobs.get(), 8);
         if (targets.isEmpty()) {
@@ -264,7 +277,12 @@ public class ZenoCrystal extends Module {
             RotationManager.release();
             return;
         }
-        this.plan = this.makePlan(targets, tick);
+        Plan fresh = this.makePlan(targets, tick);
+        if (old != null && (fresh == null || old.sameAction(fresh) || old.value() >= fresh.value() - 1.0)) {
+            this.plan = old.renewed(tick);
+        } else {
+            this.plan = fresh;
+        }
         if (this.plan != null) {
             this.runPlan(this.plan, tick);
         }
@@ -494,7 +512,7 @@ public class ZenoCrystal extends Module {
             }
             if (bestCrystal != null) {
                 this.lastCrystalAim = bestAim;
-                return new Plan(null, bestCrystal, bestSnap.target(), tick, bestAim, null);
+                return new Plan(null, bestCrystal, bestSnap.target(), tick, bestAim, null, bestSnap.value());
             }
         }
         // 2. waiting states
@@ -552,7 +570,7 @@ public class ZenoCrystal extends Module {
             this.info = "No reachable obsidian or bedrock base, or the damage is too low";
             return null;
         }
-        return new Plan(bestHit.getBlockPos(), null, bestSnap.target(), tick, bestHit.getPos(), null);
+        return new Plan(bestHit.getBlockPos(), null, bestSnap.target(), tick, bestHit.getPos(), null, bestSnap.value());
     }
 
     private Plan planObsidian(List<LivingEntity> targets, Snapshot existing, long tick) {
@@ -623,7 +641,7 @@ public class ZenoCrystal extends Module {
             this.info = "No obsidian spot is good enough";
             return null;
         }
-        return new Plan(bestPos, null, bestSnap.target(), tick, bestSupport.getPos(), bestSupport);
+        return new Plan(bestPos, null, bestSnap.target(), tick, bestSupport.getPos(), bestSupport, bestSnap.value());
     }
 
     private boolean obsidianAllowed(double existingDamage, Snapshot snap) {
