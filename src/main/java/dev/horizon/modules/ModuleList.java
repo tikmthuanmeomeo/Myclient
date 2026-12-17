@@ -1,7 +1,10 @@
 package dev.horizon.modules;
 
 import dev.horizon.Theme;
+import dev.zenoware.Zenoware;
 import dev.zenoware.module.BooleanSetting;
+import dev.zenoware.module.Category;
+import dev.zenoware.module.Module;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;

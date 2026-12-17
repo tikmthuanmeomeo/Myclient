@@ -1,6 +1,8 @@
 package dev.horizon.modules;
 
 import dev.zenoware.module.BooleanSetting;
+import dev.zenoware.module.Category;
+import dev.zenoware.module.Module;
 import dev.zenoware.module.NumberSetting;
 import java.util.HashSet;
 import java.util.Set;

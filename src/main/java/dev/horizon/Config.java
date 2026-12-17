@@ -1,7 +1,9 @@
 package dev.horizon;
 
+import dev.zenoware.Zenoware;
 import dev.zenoware.module.BooleanSetting;
 import dev.zenoware.module.ModeSetting;
+import dev.zenoware.module.Module;
 import dev.zenoware.module.NumberSetting;
 import dev.zenoware.module.Setting;
 import java.io.IOException;
