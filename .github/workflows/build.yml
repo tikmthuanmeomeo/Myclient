@@ -13,6 +13,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - name: Dump yarn mappings
+        run: |
+          mkdir -p /tmp/out
+          curl -sL -o y.jar 'https://maven.fabricmc.net/net/fabricmc/yarn/1.21.11%2Bbuild.6/yarn-1.21.11%2Bbuild.6-v2.jar'
+          unzip -p y.jar mappings/mappings.tiny > /tmp/out/yarn.tiny
       - name: Build
         run: |
           chmod +x gradlew
