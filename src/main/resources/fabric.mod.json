@@ -1,24 +1,19 @@
 {
   "schemaVersion": 1,
-  "id": "elysia-client",
+  "id": "horizon",
   "version": "${version}",
-  "name": "Elysia Client",
-  "description": "Standalone Minecraft 1.21.11 client ported from Elysia addon. ClickGUI: Right Shift.",
-  "authors": [],
+  "name": "Horizon",
+  "description": "Horizon client with a horizontal GUI. Auto Crystal and Auto Anchor are ported from ZenoWare (MIT).",
+  "authors": ["Horizon"],
   "license": "MIT",
-  "icon": "assets/elysia-addon/icon.png",
   "environment": "client",
   "entrypoints": {
-    "client": [
-      "com.elysiaaddon.addon.ElysiaClient"
-    ]
+    "client": ["dev.horizon.Horizon"]
   },
-  "mixins": [
-    "elysia-client.mixins.json"
-  ],
+  "mixins": ["horizon.mixins.json"],
   "depends": {
-    "fabricloader": ">=0.18.2",
-    "minecraft": "1.21.11",
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~1.21.11",
     "java": ">=21",
     "fabric-api": "*"
   }

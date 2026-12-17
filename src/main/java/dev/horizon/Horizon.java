@@ -1,0 +1,68 @@
+package dev.horizon;
+
+import dev.horizon.gui.HorizonScreen;
+import dev.horizon.modules.BaseFinder;
+import dev.horizon.modules.Fullbright;
+import dev.horizon.modules.ModuleList;
+import dev.zenoware.InteractionCoordinator;
+import dev.zenoware.ModuleManager;
+import dev.zenoware.Zenoware;
+import dev.zenoware.module.AutoAnchor;
+import dev.zenoware.module.AutoCrystal;
+import dev.zenoware.module.MCFriend;
+import dev.zenoware.module.Module;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.util.Identifier;
+import org.lwjgl.glfw.GLFW;
+
+public class Horizon implements ClientModInitializer {
+    private boolean openKeyDown;
+    private ModuleList moduleList;
+
+    @Override
+    public void onInitializeClient() {
+        ClientLifecycleEvents.CLIENT_STARTED.register(this::start);
+        ClientTickEvents.START_CLIENT_TICK.register(this::tick);
+        HudElementRegistry.attachElementAfter(
+            VanillaHudElements.MISC_OVERLAYS,
+            Identifier.of("horizon", "module_list"),
+            (ctx, tickCounter) -> {
+                if (moduleList != null && moduleList.isEnabled()) moduleList.render(ctx);
+            });
+    }
+
+    private void start(MinecraftClient client) {
+        Module.bindClient(client);
+        ModuleManager mm = Zenoware.getInstance().getModuleManager();
+        moduleList = new ModuleList();
+        mm.register(new AutoCrystal(), new AutoAnchor(), new MCFriend(),
+            moduleList, new Fullbright(), new BaseFinder());
+        Config.load();
+        if (!moduleList.isEnabled() && !java.nio.file.Files.exists(
+                net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("horizon.properties"))) {
+            moduleList.setEnabled(true);
+        }
+        Runtime.getRuntime().addShutdownHook(new Thread(Config::save));
+    }
+
+    private void tick(MinecraftClient mc) {
+        if (mc.getWindow() == null) return;
+        long handle = mc.getWindow().getHandle();
+        boolean down = GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
+        if (down && !openKeyDown && mc.currentScreen == null) {
+            mc.setScreen(new HorizonScreen());
+        }
+        openKeyDown = down;
+        ModuleManager mm = Zenoware.getInstance().getModuleManager();
+        if (mc.player != null && mc.world != null) {
+            InteractionCoordinator.tick();
+            InteractionCoordinator.process();
+        }
+        mm.refresh();
+    }
+}
