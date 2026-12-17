@@ -176,11 +176,10 @@ public final class ViewController {
     }
 
     private static void applyPerspective(Owner owner6) {
-        Perspective perspective5;
         Perspective perspective4;
         MinecraftClient client7 = MinecraftClient.getInstance();
         Perspective class_54982 = perspective4 = perspective == null ? client7.options.getPerspective() : perspective;
-        Perspective class_54983 = owner6 == Owner.FREECAM ? perspective4 : (perspective5 = Perspective.THIRD_PERSON_BACK);
+        Perspective perspective5 = owner6 == Owner.FREECAM ? perspective4 : Perspective.THIRD_PERSON_BACK;
         if (client7.options.getPerspective() != perspective5) {
             client7.options.setPerspective(perspective5);
         }
