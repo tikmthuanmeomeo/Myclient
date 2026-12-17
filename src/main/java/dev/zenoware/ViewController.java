@@ -1,6 +1,5 @@
 package dev.zenoware;
 
-import dev.zenoware.ClientLog;
 import dev.zenoware.module.AutoAnchor;
 import dev.zenoware.module.AutoCrystal;
 import net.minecraft.util.math.Vec3d;
@@ -50,7 +49,7 @@ public final class ViewController {
                         floatValue += 180.0f;
                         y = -y;
                     }
-                    vec3d = owner3 == Owner.FREECAM ? client2.player.getEntityPos().add(0.0, (double)client2.player.getEyeHeight(EntityPose.field_18076), 0.0) : client2.player.getEyePos();
+                    vec3d = owner3 == Owner.FREECAM ? client2.player.getEntityPos().add(0.0, (double)client2.player.getEyeHeight(EntityPose.STANDING), 0.0) : client2.player.getEyePos();
                     vec3d2 = vec3d;
                     if (!ViewController.isIndependent(owner3)) {
                         ViewController.applyPerspective(owner3);
@@ -180,7 +179,7 @@ public final class ViewController {
         Perspective perspective4;
         MinecraftClient client7 = MinecraftClient.getInstance();
         Perspective class_54982 = perspective4 = perspective == null ? client7.options.getPerspective() : perspective;
-        Perspective class_54983 = owner6 == Owner.FREECAM ? perspective4 : (perspective5 = Perspective.field_26665);
+        Perspective class_54983 = owner6 == Owner.FREECAM ? perspective4 : (perspective5 = Perspective.THIRD_PERSON_BACK);
         if (client7.options.getPerspective() != perspective5) {
             client7.options.setPerspective(perspective5);
         }

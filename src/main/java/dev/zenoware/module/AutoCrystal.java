@@ -2,21 +2,15 @@ package dev.zenoware.module;
 
 import dev.zenoware.BlockPlacementController;
 import dev.zenoware.ClickTiming;
-import dev.zenoware.ClientLog;
 import dev.zenoware.CrystalTimingTracker;
 import dev.zenoware.ExplosionDamage;
 import dev.zenoware.InteractionCoordinator;
-import dev.zenoware.PlacementPreview;
 import dev.zenoware.RayBoxMath;
 import dev.zenoware.RotationArbiter;
-import dev.zenoware.SharedRenderEffects;
 import dev.zenoware.ViewController;
-import dev.zenoware.Zenoware;
 import dev.zenoware.module.BooleanSetting;
-import dev.zenoware.module.Category;
 import dev.zenoware.module.MCFriend;
 import dev.zenoware.module.ModeSetting;
-import dev.zenoware.module.Module;
 import dev.zenoware.module.NetworkImpact;
 import dev.zenoware.module.NumberSetting;
 import dev.zenoware.module.Setting;
@@ -104,7 +98,7 @@ implements PlacementPreview.Callback {
     private final NumberSetting swapBackDelayMin = this.delaySetting("Swap Back Delay Min", 50.0);
     private final NumberSetting z = this.delaySetting("Swap Back Delay Max", 100.0);
     private static final double[][] DOUBLES = new double[][]{{0.5, 0.5}, {0.15, 0.15}, {0.15, 0.85}, {0.85, 0.15}, {0.85, 0.85}};
-    private static final Direction[] DIRECTIONS = new Direction[]{Direction.field_11036, Direction.field_11043, Direction.field_11035, Direction.field_11039, Direction.field_11034, Direction.field_11033};
+    private static final Direction[] DIRECTIONS = new Direction[]{Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST, Direction.DOWN};
     private static final int INT_VALUE = 24;
     private static final int INT_VALUE2 = 96;
     public static final double DOUBLE_VALUE = 1.5;
@@ -381,7 +375,7 @@ implements PlacementPreview.Callback {
     }
 
     public static Box crystalBox(BlockPos pos3) {
-        return EntityType.field_6110.getDimensions().getBoxAt(Vec3d.ofBottomCenter((Vec3i)pos3.up()));
+        return EntityType.END_CRYSTAL.getDimensions().getBoxAt(Vec3d.ofBottomCenter((Vec3i)pos3.up()));
     }
 
     public static List<Vec3d> adjacentFaces(BlockPos pos4, Vec3d vec6) {
@@ -397,9 +391,9 @@ implements PlacementPreview.Callback {
                 double d19 = ds[1];
                 list3.add(switch (direction.getAxis()) {
                     default -> throw new MatchException(null, null);
-                    case Direction.Axis.field_11052 -> new Vec3d((double)pos4.getX() + d18, (double)(pos4.getY() + (i4 > 0 ? 1 : 0)), (double)pos4.getZ() + d19);
-                    case Direction.Axis.field_11048 -> new Vec3d((double)(pos4.getX() + (i3 > 0 ? 1 : 0)), (double)pos4.getY() + d18, (double)pos4.getZ() + d19);
-                    case Direction.Axis.field_11051 -> new Vec3d((double)pos4.getX() + d18, (double)pos4.getY() + d19, (double)(pos4.getZ() + (i5 > 0 ? 1 : 0)));
+                    case Direction.Axis.Y -> new Vec3d((double)pos4.getX() + d18, (double)(pos4.getY() + (i4 > 0 ? 1 : 0)), (double)pos4.getZ() + d19);
+                    case Direction.Axis.X -> new Vec3d((double)(pos4.getX() + (i3 > 0 ? 1 : 0)), (double)pos4.getY() + d18, (double)pos4.getZ() + d19);
+                    case Direction.Axis.Z -> new Vec3d((double)pos4.getX() + d18, (double)pos4.getY() + d19, (double)(pos4.getZ() + (i5 > 0 ? 1 : 0)));
                 });
             }
         }
@@ -500,7 +494,7 @@ implements PlacementPreview.Callback {
                             State state2 = new State();
                             int i6 = (int)Math.ceil(this.reach());
                             BlockPos pos5 = BlockPos.ofFloored((Position)AutoCrystal.mc.player.getEyePos());
-                            for (BlockPos pos6 : BlockPos.iterate((BlockPos)pos5.method_10069(-i6, -i6, -i6), (BlockPos)pos5.method_10069(i6, i6, i6))) {
+                            for (BlockPos pos6 : BlockPos.iterate((BlockPos)pos5.add(-i6, -i6, -i6), (BlockPos)pos5.add(i6, i6, i6))) {
                                 BlockPos pos7 = pos6.toImmutable();
                                 BlockHitResult blockHitResult = this.baseHit(pos7, null);
                                 if (blockHitResult == null) continue;
@@ -552,7 +546,7 @@ implements PlacementPreview.Callback {
         int i7 = (int)Math.ceil(d21);
         BlockPos pos8 = BlockPos.ofFloored((Position)vec9);
         ArrayList<PosDistance> list6 = new ArrayList<PosDistance>();
-        for (BlockPos pos9 : BlockPos.iterate((BlockPos)pos8.method_10069(-i7, -i7, -i7), (BlockPos)pos8.method_10069(i7, i7, i7))) {
+        for (BlockPos pos9 : BlockPos.iterate((BlockPos)pos8.add(-i7, -i7, -i7), (BlockPos)pos8.add(i7, i7, i7))) {
             if (!this.canPlaceCrystal(pos9, vec9, d21)) continue;
             Vec3d vec10 = Vec3d.ofBottomCenter((Vec3i)pos9.up());
             double d22 = Double.MAX_VALUE;
@@ -601,7 +595,7 @@ implements PlacementPreview.Callback {
                 return false;
             }
             for (Direction direction2 : Direction.values()) {
-                if (!BlockPlacementController.isPlaceable(pos12.method_10093(direction2))) continue;
+                if (!BlockPlacementController.isPlaceable(pos12.offset(direction2))) continue;
                 return true;
             }
             return false;
@@ -615,7 +609,7 @@ implements PlacementPreview.Callback {
 
     private boolean isVisible(BlockPos pos14, Vec3d vec12, double d26) {
         for (Vec3d vec13 : AutoCrystal.adjacentFaces(pos14, vec12)) {
-            if (vec12.squaredDistanceTo(vec13) > d26 * d26 || AutoCrystal.mc.world.raycast(new RaycastContext(vec12, vec13, RaycastContext.ShapeType.field_17559, RaycastContext.FluidHandling.field_1348, (Entity)AutoCrystal.mc.player)).getType() != HitResult.Type.field_1333) continue;
+            if (vec12.squaredDistanceTo(vec13) > d26 * d26 || AutoCrystal.mc.world.raycast(new RaycastContext(vec12, vec13, RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, (Entity)AutoCrystal.mc.player)).getType() != HitResult.Type.MISS) continue;
             return true;
         }
         return false;
@@ -676,7 +670,7 @@ implements PlacementPreview.Callback {
     }
 
     private boolean hasWeakness() {
-        return AutoCrystal.mc.player.hasStatusEffect(StatusEffects.field_5911) && AutoCrystal.mc.player.getAttributeValue(EntityAttributes.field_23721) <= 0.0;
+        return AutoCrystal.mc.player.hasStatusEffect(StatusEffects.WEAKNESS) && AutoCrystal.mc.player.getAttributeValue(EntityAttributes.ATTACK_DAMAGE) <= 0.0;
     }
 
     private boolean isPlanValid(Snapshot2 snapshot23) {
@@ -731,13 +725,12 @@ implements PlacementPreview.Callback {
     }
 
     private void executePlan(Snapshot2 snapshot26, long l6) {
-        Pos obj;
-        BlockPos pos16 = snapshot26.base() != null ? snapshot26.base() : snapshot26.crystal().getBlockPos().method_10074();
+        BlockPos pos16 = snapshot26.base() != null ? snapshot26.base() : snapshot26.crystal().getBlockPos().down();
         this.placementPreview.setTarget(pos16);
         SharedRenderEffects.setTarget(snapshot26.victim());
         this.livingEntity = snapshot26.victim();
         this.longValue2 = l6;
-        Pos pos = snapshot26.support() != null ? new Pos(snapshot26.base()) : (obj = snapshot26.crystal() == null ? snapshot26.base() : snapshot26.crystal());
+        Object obj = snapshot26.support() != null ? (Object) new Pos(snapshot26.base()) : (snapshot26.crystal() == null ? (Object) snapshot26.base() : (Object) snapshot26.crystal());
         if (!Objects.equals(this.lock3, obj) || this.livingEntity2 != snapshot26.victim()) {
             this.clickTiming.reset();
         }
@@ -774,7 +767,7 @@ implements PlacementPreview.Callback {
                 if (i11) {
                     AutoCrystal.mc.player.getInventory().setSelectedSlot(i9);
                 }
-                Hand hand2 = i9 == -2 ? Hand.field_5810 : Hand.field_5808;
+                Hand hand2 = i9 == -2 ? Hand.OFF_HAND : Hand.MAIN_HAND;
                 ActionResult actionResult = AutoCrystal.mc.interactionManager.interactBlock(AutoCrystal.mc.player, hand2, blockHitResult7);
                 long l7 = AutoCrystal.mc.world.getTime();
                 if (actionResult.isAccepted()) {
@@ -798,16 +791,16 @@ implements PlacementPreview.Callback {
     }
 
     private int crystalSlot() {
-        if (AutoCrystal.mc.player.getOffHandStack().isOf(Items.field_8301)) {
+        if (AutoCrystal.mc.player.getOffHandStack().isOf(Items.END_CRYSTAL)) {
             return -2;
         }
         int i12 = AutoCrystal.mc.player.getInventory().getSelectedSlot();
-        if (AutoCrystal.mc.player.getMainHandStack().isOf(Items.field_8301)) {
+        if (AutoCrystal.mc.player.getMainHandStack().isOf(Items.END_CRYSTAL)) {
             return i12;
         }
         if (((Boolean)this.autoSwitch.getValue()).booleanValue()) {
             for (int i13 = 0; i13 < 9; ++i13) {
-                if (!AutoCrystal.mc.player.getInventory().getStack(i13).isOf(Items.field_8301)) continue;
+                if (!AutoCrystal.mc.player.getInventory().getStack(i13).isOf(Items.END_CRYSTAL)) continue;
                 return i13;
             }
         }
@@ -817,7 +810,7 @@ implements PlacementPreview.Callback {
     private BlockHitResult baseHit(BlockPos pos17, Vec3d vec16) {
         if (AutoCrystal.mc.world.isChunkLoaded(pos17) && AutoCrystal.mc.world.getWorldBorder().contains(pos17)) {
             BlockState state7 = AutoCrystal.mc.world.getBlockState(pos17);
-            if ((state7.isOf(Blocks.field_10540) || state7.isOf(Blocks.field_9987)) && AutoCrystal.mc.world.isAir(pos17.up()) && AutoCrystal.mc.world.getOtherEntities(null, new Box(pos17.up()).stretch(0.0, 1.0, 0.0)).isEmpty()) {
+            if ((state7.isOf(Blocks.OBSIDIAN) || state7.isOf(Blocks.BEDROCK)) && AutoCrystal.mc.world.isAir(pos17.up()) && AutoCrystal.mc.world.getOtherEntities(null, new Box(pos17.up()).stretch(0.0, 1.0, 0.0)).isEmpty()) {
                 BlockHitResult blockHitResult8;
                 Vec3d vec17 = AutoCrystal.mc.player.getEyePos();
                 double d27 = this.reach();
@@ -855,7 +848,7 @@ implements PlacementPreview.Callback {
                 if (i16) {
                     AutoCrystal.mc.player.getInventory().setSelectedSlot(i14);
                 }
-                Hand hand3 = i14 == -2 ? Hand.field_5810 : Hand.field_5808;
+                Hand hand3 = i14 == -2 ? Hand.OFF_HAND : Hand.MAIN_HAND;
                 ActionResult actionResult2 = AutoCrystal.mc.interactionManager.interactBlock(AutoCrystal.mc.player, hand3, blockHitResult10);
                 this.crystalTimingTracker.recordPlaceWithTimeout(AutoCrystal.mc.world.getTime(), pos18, ((Double)this.placeDelay.getValue()).intValue(), actionResult2.isAccepted(), ((Double)this.responseTimeout.getValue()).intValue());
                 if (actionResult2.isAccepted()) {

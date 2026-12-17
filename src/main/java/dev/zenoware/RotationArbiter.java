@@ -2,7 +2,6 @@ package dev.zenoware;
 
 import dev.zenoware.InteractionCoordinator;
 import dev.zenoware.ViewController;
-import dev.zenoware.module.Module;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.MathHelper;

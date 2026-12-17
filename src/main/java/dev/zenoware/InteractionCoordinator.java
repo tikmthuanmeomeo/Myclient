@@ -2,16 +2,10 @@ package dev.zenoware;
 
 import dev.zenoware.AttackReadiness;
 import dev.zenoware.BlockPlacementController;
-import dev.zenoware.CombatState;
-import dev.zenoware.CriticalHitState;
 import dev.zenoware.HitboxAim;
 import dev.zenoware.RayBoxMath;
 import dev.zenoware.ViewController;
-import dev.zenoware.module.AnchorTap;
 import dev.zenoware.module.AutoCrystal;
-import dev.zenoware.module.Criticals;
-import dev.zenoware.module.Module;
-import dev.zenoware.module.RodSwap;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -280,8 +274,8 @@ public final class InteractionCoordinator {
 
     private static boolean isObstructed(Entity entity14, Vec3d vec5, Vec3d vec6, List<Entity> list) {
         MinecraftClient client6 = MinecraftClient.getInstance();
-        BlockHitResult blockHitResult = client6.world.raycast(new RaycastContext(vec5, vec6, RaycastContext.ShapeType.field_17558, RaycastContext.FluidHandling.field_1348, (Entity)client6.player));
-        if (blockHitResult.getType() != HitResult.Type.field_1333 && vec5.squaredDistanceTo(blockHitResult.getPos()) + 1.0E-7 < vec5.squaredDistanceTo(vec6)) {
+        BlockHitResult blockHitResult = client6.world.raycast(new RaycastContext(vec5, vec6, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, (Entity)client6.player));
+        if (blockHitResult.getType() != HitResult.Type.MISS && vec5.squaredDistanceTo(blockHitResult.getPos()) + 1.0E-7 < vec5.squaredDistanceTo(vec6)) {
             return false;
         }
         for (Entity entity15 : list) {
@@ -303,8 +297,8 @@ public final class InteractionCoordinator {
         MinecraftClient client7 = MinecraftClient.getInstance();
         double d13 = Math.max(0.0, Math.min(d12, client7.player.getBlockInteractionRange()));
         Vec3d vec8 = client7.player.getEyePos();
-        BlockHitResult blockHitResult2 = client7.world.raycast(new RaycastContext(vec8, vec9 = vec8.add(vec7.normalize().multiply(d13)), RaycastContext.ShapeType.field_17559, RaycastContext.FluidHandling.field_1348, (Entity)client7.player));
-        if (blockHitResult2.getType() == HitResult.Type.field_1332 && blockHitResult2.getBlockPos().equals((Object)pos2)) {
+        BlockHitResult blockHitResult2 = client7.world.raycast(new RaycastContext(vec8, vec9 = vec8.add(vec7.normalize().multiply(d13)), RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, (Entity)client7.player));
+        if (blockHitResult2.getType() == HitResult.Type.BLOCK && blockHitResult2.getBlockPos().equals((Object)pos2)) {
             for (Entity entity16 : client7.world.getOtherEntities((Entity)client7.player, new Box(vec8, vec9).expand(1.0))) {
                 if (!entity16.canHit() || entity16.isSpectator() || !RayBoxMath.intersects(vec8, blockHitResult2.getPos(), entity16.getBoundingBox())) continue;
                 return null;
@@ -380,7 +374,7 @@ public final class InteractionCoordinator {
                 BlockPlacementController.reset();
             }
             MinecraftClient client8 = MinecraftClient.getInstance();
-            PENDING_INTERACTIONS.sort(Comparator.comparingInt(arg4 -> InteractionCoordinator.priorityOf(arg4.source.getName())).reversed());
+            PENDING_INTERACTIONS.sort(Comparator.comparingInt((PendingInteraction arg4) -> InteractionCoordinator.priorityOf(arg4.source.getName())).reversed());
             if (pendingInteraction != null) {
                 boolean i3 = !QUEUED_ACTIONS.stream().anyMatch(arg4 -> arg4.source.isRuntimeActive() && arg4.valid.getAsBoolean() && InteractionCoordinator.priorityOf(arg4.source.getName()) > InteractionCoordinator.priorityOf(InteractionCoordinator.ownerName(pendingInteraction))) && InteractionCoordinator.validatePending(pendingInteraction) && Criticals.isActive() && (client8.player.age == intValue || !client8.player.isOnGround()) && PENDING_INTERACTIONS.stream().noneMatch(arg4 -> InteractionCoordinator.validatePending(arg4) && InteractionCoordinator.priorityOf(InteractionCoordinator.ownerName(arg4)) > InteractionCoordinator.priorityOf(InteractionCoordinator.ownerName(pendingInteraction)));
                 switch (AttackReadiness.evaluate(client8.player.age - intValue, i3, Criticals.isAirborne())) {
@@ -401,7 +395,7 @@ public final class InteractionCoordinator {
                     }
                 }
             }
-            QUEUED_ACTIONS.sort(Comparator.comparingInt(arg4 -> InteractionCoordinator.priorityOf(arg4.source.getName())).reversed());
+            QUEUED_ACTIONS.sort(Comparator.comparingInt((QueuedAction arg4) -> InteractionCoordinator.priorityOf(arg4.source.getName())).reversed());
             for (PendingInteraction pendingInteraction5 : List.copyOf(PENDING_INTERACTIONS)) {
                 if (QUEUED_ACTIONS.stream().anyMatch(arg5 -> arg5.source.isRuntimeActive() && arg5.valid.getAsBoolean() && InteractionCoordinator.priorityOf(arg5.source.getName()) > InteractionCoordinator.priorityOf(InteractionCoordinator.ownerName(pendingInteraction5)))) {
                     pendingInteraction5.rejected.accept("interaction ownership");
@@ -465,7 +459,7 @@ public final class InteractionCoordinator {
                     client9.player.networkHandler.sendPacket((Packet)new PlayerMoveC2SPacket.LookAndOnGround(fs2[0], fs2[1], client9.player.isOnGround(), client9.player.horizontalCollision));
                 }
                 client9.interactionManager.attackEntity((PlayerEntity)client9.player, pendingInteraction8.target);
-                client9.player.swingHand(Hand.field_5808);
+                client9.player.swingHand(Hand.MAIN_HAND);
                 pendingInteraction8.completed.run();
             }
             finally {

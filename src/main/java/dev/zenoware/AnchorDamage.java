@@ -51,7 +51,7 @@ public final class AnchorDamage {
             return 0.0f;
         }
         World world2 = living3.getEntityWorld();
-        return AnchorDamage.exposureFraction(vec, living3.getBoundingBox(), pos4, pos5, (arg, arg2) -> world2.raycast(new RaycastContext(arg, arg2, RaycastContext.ShapeType.field_17558, RaycastContext.FluidHandling.field_1348, (Entity)living3)));
+        return AnchorDamage.exposureFraction(vec, living3.getBoundingBox(), pos4, pos5, (arg, arg2) -> world2.raycast(new RaycastContext(arg, arg2, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, (Entity)living3)));
     }
 
     public static List<BlockPos> candidateSpots(BlockPos pos6, Vec3d vec2) {
@@ -61,7 +61,7 @@ public final class AnchorDamage {
             for (int i2 = -1; i2 <= 1; ++i2) {
                 for (int i3 = -1; i3 <= 1; ++i3) {
                     if (i == 0 && i2 == 0 && i3 == 0 || !((double)i * vec3.x + (double)i2 * vec3.y + (double)i3 * vec3.z > 0.0)) continue;
-                    list.add(pos6.method_10069(i, i2, i3));
+                    list.add(pos6.add(i, i2, i3));
                 }
             }
         }
@@ -84,7 +84,7 @@ public final class AnchorDamage {
                         boolean i6;
                         Vec3d vec5 = new Vec3d(MathHelper.lerp((double)d7, (double)box.minX, (double)box.maxX) + d5, MathHelper.lerp((double)d8, (double)box.minY, (double)box.maxY), MathHelper.lerp((double)d9, (double)box.minZ, (double)box.maxZ) + d6);
                         BlockHitResult blockHitResult = fn.apply(vec5, vec4);
-                        boolean bl = i6 = blockHitResult.getType() == HitResult.Type.field_1333;
+                        boolean bl = i6 = blockHitResult.getType() == HitResult.Type.MISS;
                         if ((i6 || blockHitResult.getBlockPos().equals((Object)pos7)) && (box2 == null || !box2.contains(vec5) && box2.raycast(vec5, i6 ? vec4 : blockHitResult.getPos()).isEmpty())) {
                             ++i4;
                         }

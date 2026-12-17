@@ -1,17 +1,13 @@
 package dev.zenoware;
 
-import dev.zenoware.ClientLog;
 import dev.zenoware.InteractionCoordinator;
 import dev.zenoware.RayBoxMath;
 import dev.zenoware.RotationArbiter;
 import dev.zenoware.ViewController;
-import dev.zenoware.Zenoware;
 import dev.zenoware.module.AutoAnchor;
 import dev.zenoware.module.BooleanSetting;
-import dev.zenoware.module.Category;
 import dev.zenoware.module.MCFriend;
 import dev.zenoware.module.ModeSetting;
-import dev.zenoware.module.Module;
 import dev.zenoware.module.NetworkImpact;
 import dev.zenoware.module.NumberSetting;
 import java.util.ArrayList;
@@ -51,7 +47,7 @@ public final class BlockPlacementController {
     private static final Map<Module, Snapshot> SNAPSHOT_BY_MODULE = new LinkedHashMap<Module, Snapshot>();
     private static final Map<Module, String> STRING_BY_MODULE = new HashMap<Module, String>();
     private static final Map<Module, Long> LONG_BY_MODULE = new HashMap<Module, Long>();
-    private static final Direction[] DIRECTIONS = new Direction[]{Direction.field_11036, Direction.field_11043, Direction.field_11035, Direction.field_11039, Direction.field_11034, Direction.field_11033};
+    private static final Direction[] DIRECTIONS = new Direction[]{Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST, Direction.DOWN};
 
     public static boolean isSameContext(Object obj, Object obj2, Object obj3, Object obj4, int i, int i2) {
         int i3 = i2 - i;
@@ -131,8 +127,8 @@ public final class BlockPlacementController {
         Vec3d vec2 = client4.player.getEyePos();
         double d2 = Math.min(d, client4.player.getBlockInteractionRange());
         Vec3d vec3 = vec2.add(vec.normalize().multiply(d2));
-        BlockHitResult blockHitResult = client4.world.raycast(new RaycastContext(vec2, vec3, RaycastContext.ShapeType.field_17559, RaycastContext.FluidHandling.field_1348, (Entity)client4.player));
-        if (blockHitResult.getType() == HitResult.Type.field_1332 && blockHitResult.getBlockPos().equals((Object)pos2)) {
+        BlockHitResult blockHitResult = client4.world.raycast(new RaycastContext(vec2, vec3, RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, (Entity)client4.player));
+        if (blockHitResult.getType() == HitResult.Type.BLOCK && blockHitResult.getBlockPos().equals((Object)pos2)) {
             if (flag2) {
                 return blockHitResult;
             }
@@ -150,7 +146,7 @@ public final class BlockPlacementController {
             return null;
         }
         block0: for (Direction direction : Direction.values()) {
-            BlockPos pos4 = pos3.method_10093(direction);
+            BlockPos pos4 = pos3.offset(direction);
             if (!callback2.usableSupport(pos4)) continue;
             Direction direction2 = direction.getOpposite();
             for (Vec3d vec6 : BlockPlacementController.facePoints(pos4, direction2)) {
@@ -172,9 +168,9 @@ public final class BlockPlacementController {
             for (double d5 : new double[]{0.0, -0.42, 0.42}) {
                 list.add(switch (direction3.getAxis()) {
                     default -> throw new MatchException(null, null);
-                    case Direction.Axis.field_11048 -> vec7.add(0.0, d4, d5);
-                    case Direction.Axis.field_11052 -> vec7.add(d4, 0.0, d5);
-                    case Direction.Axis.field_11051 -> vec7.add(d4, d5, 0.0);
+                    case Direction.Axis.X -> vec7.add(0.0, d4, d5);
+                    case Direction.Axis.Y -> vec7.add(d4, 0.0, d5);
+                    case Direction.Axis.Z -> vec7.add(d4, d5, 0.0);
                 });
             }
         }
@@ -237,7 +233,7 @@ public final class BlockPlacementController {
         if (i6 != -1 && item8 instanceof BlockItem) {
             ItemStack stack2;
             BlockItem blockItem = (BlockItem)item8;
-            Hand hand = i6 == -2 ? Hand.field_5810 : Hand.field_5808;
+            Hand hand = i6 == -2 ? Hand.OFF_HAND : Hand.MAIN_HAND;
             ItemPlacementContext itemPlacementContext = new ItemPlacementContext((PlayerEntity)client7.player, hand, stack2 = i6 == -2 ? client7.player.getOffHandStack() : client7.player.getInventory().getStack(i6), blockHitResult6);
             if (!itemPlacementContext.canPlace()) {
                 return null;
@@ -377,7 +373,7 @@ public final class BlockPlacementController {
                     if (i7 >= 0) {
                         client13.player.getInventory().setSelectedSlot(i7);
                     }
-                    if (flag21 = client13.interactionManager.interactBlock(client13.player, hand2 = i7 == -2 ? Hand.field_5810 : Hand.field_5808, blockHitResult12).isAccepted()) {
+                    if (flag21 = client13.interactionManager.interactBlock(client13.player, hand2 = i7 == -2 ? Hand.OFF_HAND : Hand.MAIN_HAND, blockHitResult12).isAccepted()) {
                         client13.player.swingHand(hand2);
                     }
                     snapshot6.completed.accept(flag21);

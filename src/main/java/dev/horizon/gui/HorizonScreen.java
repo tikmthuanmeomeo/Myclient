@@ -2,11 +2,8 @@ package dev.horizon.gui;
 
 import dev.horizon.Config;
 import dev.horizon.Theme;
-import dev.zenoware.Zenoware;
 import dev.zenoware.module.BooleanSetting;
-import dev.zenoware.module.Category;
 import dev.zenoware.module.ModeSetting;
-import dev.zenoware.module.Module;
 import dev.zenoware.module.NumberSetting;
 import dev.zenoware.module.Setting;
 import java.util.ArrayList;
@@ -419,8 +416,8 @@ public class HorizonScreen extends Screen {
     // ---------- input ----------
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
-        int mx = (int) click.comp_4798();
-        int my = (int) click.comp_4799();
+        int mx = (int) click.x();
+        int my = (int) click.y();
         int btn = click.button();
         for (int i = regions.size() - 1; i >= 0; i--) {
             Region r = regions.get(i);
@@ -439,7 +436,7 @@ public class HorizonScreen extends Screen {
     @Override
     public boolean mouseDragged(Click click, double dx, double dy) {
         if (active != null && active.drag != null) {
-            active.drag.accept((int) click.comp_4798());
+            active.drag.accept((int) click.x());
             return true;
         }
         return super.mouseDragged(click, dx, dy);
@@ -478,7 +475,7 @@ public class HorizonScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyInput input) {
-        int key = input.comp_4795();
+        int key = input.key();
         if (binding != null) {
             if (key == GLFW.GLFW_KEY_ESCAPE) {
                 binding = null;

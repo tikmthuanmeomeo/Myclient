@@ -1,8 +1,5 @@
 package dev.zenoware.module;
 
-import dev.zenoware.ClientLog;
-import dev.zenoware.module.Category;
-import dev.zenoware.module.Module;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -36,13 +33,11 @@ extends Module {
     @Override
     public void onTick() {
         if (this.isInGame()) {
-            EntityHitResult entityHitResult;
-            HitResult ItemStackParticleEffect;
             boolean i;
             long l = mc.getWindow().getHandle();
             boolean bl = i = GLFW.glfwGetMouseButton((long)l, (int)2) == 1;
-            if (i && !this.x && MCFriend.mc.currentScreen == null && (ItemStackParticleEffect = MCFriend.mc.crosshairTarget) instanceof EntityHitResult && (ItemStackParticleEffect = (entityHitResult = (EntityHitResult)ItemStackParticleEffect).getEntity()) instanceof PlayerEntity) {
-                PlayerEntity player2 = (PlayerEntity)ItemStackParticleEffect;
+            if (i && !this.x && MCFriend.mc.currentScreen == null && MCFriend.mc.crosshairTarget instanceof EntityHitResult entityHitResult && entityHitResult.getEntity() instanceof PlayerEntity) {
+                PlayerEntity player2 = (PlayerEntity)entityHitResult.getEntity();
                 String text2 = player2.getName().getString();
                 if (this.stringSet.contains(text2)) {
                     this.remove(text2);

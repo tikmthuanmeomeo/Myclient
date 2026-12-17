@@ -1,7 +1,5 @@
 package dev.horizon.modules;
 
-import dev.zenoware.module.Category;
-import dev.zenoware.module.Module;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 

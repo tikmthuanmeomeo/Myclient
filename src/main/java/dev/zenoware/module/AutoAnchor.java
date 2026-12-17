@@ -2,20 +2,14 @@ package dev.zenoware.module;
 
 import dev.zenoware.AnchorDamage;
 import dev.zenoware.BlockPlacementController;
-import dev.zenoware.ClientLog;
 import dev.zenoware.ExplosionDamage;
 import dev.zenoware.InteractionCoordinator;
-import dev.zenoware.PlacementPreview;
 import dev.zenoware.RotationArbiter;
-import dev.zenoware.SharedRenderEffects;
 import dev.zenoware.ViewController;
-import dev.zenoware.Zenoware;
 import dev.zenoware.module.AutoCrystal;
 import dev.zenoware.module.BooleanSetting;
-import dev.zenoware.module.Category;
 import dev.zenoware.module.MCFriend;
 import dev.zenoware.module.ModeSetting;
-import dev.zenoware.module.Module;
 import dev.zenoware.module.NetworkImpact;
 import dev.zenoware.module.NumberSetting;
 import dev.zenoware.module.Setting;
@@ -308,8 +302,8 @@ BlockPlacementController.Callback {
     private void executeStep(Snapshot snapshot2) {
         BlockState state = AutoAnchor.mc.world.getBlockState(snapshot2.anchor());
         BlockPos pos2 = snapshot2.anchor();
-        if (!state.isOf(Blocks.field_23152)) {
-            this.retryStep(true, pos2, Items.RESPAWN_ANCHOR, "anchor placement", () -> AutoAnchor.mc.world.getBlockState(pos2).isOf(Blocks.field_23152));
+        if (!state.isOf(Blocks.RESPAWN_ANCHOR)) {
+            this.retryStep(true, pos2, Items.RESPAWN_ANCHOR, "anchor placement", () -> AutoAnchor.mc.world.getBlockState(pos2).isOf(Blocks.RESPAWN_ANCHOR));
         } else if ((Integer)state.get((Property)RespawnAnchorBlock.CHARGES) == 0) {
             this.retryStep(false, pos2, Items.GLOWSTONE, "anchor charge", () -> this.chargesAt(pos2) > 0);
         } else if (snapshot2.shield() != null && BlockPlacementController.isPlaceable2(snapshot2.shield())) {
@@ -325,7 +319,7 @@ BlockPlacementController.Callback {
                 this.text4 = "A hotbar item other than glowstone is required to detonate";
                 return;
             }
-            this.retryStep(false, pos2, item2, "detonation", () -> !AutoAnchor.mc.world.getBlockState(pos2).isOf(Blocks.field_23152));
+            this.retryStep(false, pos2, item2, "detonation", () -> !AutoAnchor.mc.world.getBlockState(pos2).isOf(Blocks.RESPAWN_ANCHOR));
         }
     }
 
@@ -333,7 +327,7 @@ BlockPlacementController.Callback {
         boolean flag5;
         Snapshot snapshot3 = this.snapshot;
         BooleanSupplier condition2 = () -> this.snapshot == snapshot3 && this.text == null && this.pauseReason() == null;
-        Consumer<Object> consumer = arg2 -> {
+        Consumer<Boolean> consumer = arg2 -> {
             if (!((Boolean)arg2).booleanValue()) {
                 this.text4 = "Anchor " + text10 + " rejected; retrying";
             } else {
@@ -351,12 +345,12 @@ BlockPlacementController.Callback {
     }
 
     private boolean isAnchorWorking(BlockPos pos5) {
-        return Boolean.TRUE.equals(AutoAnchor.mc.world.method_75728().getAttributeValue(EnvironmentAttributes.field_63757, pos5));
+        return Boolean.TRUE.equals(AutoAnchor.mc.world.getEnvironmentAttributes().getAttributeValue(EnvironmentAttributes.RESPAWN_ANCHOR_WORKS_GAMEPLAY, pos5));
     }
 
     private int chargesAt(BlockPos pos6) {
         BlockState state2 = AutoAnchor.mc.world.getBlockState(pos6);
-        return state2.isOf(Blocks.field_23152) ? (Integer)state2.get((Property)RespawnAnchorBlock.CHARGES) : 0;
+        return state2.isOf(Blocks.RESPAWN_ANCHOR) ? (Integer)state2.get((Property)RespawnAnchorBlock.CHARGES) : 0;
     }
 
     private Item shieldItem() {
@@ -395,14 +389,14 @@ BlockPlacementController.Callback {
     }
 
     private List<LivingEntity> targets() {
-        ArrayList<Object> list2 = new ArrayList<Object>();
+        ArrayList<LivingEntity> list2 = new ArrayList<LivingEntity>();
         for (Entity entity2 : AutoAnchor.mc.world.getEntities()) {
             LivingEntity living2;
             if (!(entity2 instanceof LivingEntity) || !this.isValidTarget(living2 = (LivingEntity)entity2)) continue;
             list2.add(living2);
         }
         list2.sort(Comparator.comparingDouble(entity -> AutoAnchor.mc.player.squaredDistanceTo(entity)));
-        return list2.size() > 4 ? new ArrayList<Object>(list2.subList(0, 4)) : list2;
+        return list2.size() > 4 ? new ArrayList<LivingEntity>(list2.subList(0, 4)) : list2;
     }
 
     private double reach() {
@@ -426,7 +420,7 @@ BlockPlacementController.Callback {
     }
 
     private Snapshot nextStep(Snapshot snapshot4, List<LivingEntity> list4) {
-        boolean flag6 = AutoAnchor.mc.world.getBlockState(snapshot4.anchor()).isOf(Blocks.field_23152);
+        boolean flag6 = AutoAnchor.mc.world.getBlockState(snapshot4.anchor()).isOf(Blocks.RESPAWN_ANCHOR);
         if ((flag6 || BlockPlacementController.isPlaceable2(snapshot4.anchor())) && !this.isAnchorWorking(snapshot4.anchor())) {
             if (this.hasAnchorItem(snapshot4.anchor(), flag6) && this.canPlaceAt(snapshot4.anchor(), flag6)) {
                 BlockPos pos9 = snapshot4.shield() == null || BlockPlacementController.isPlaceable2(snapshot4.shield()) && (!this.canPlaceShield(snapshot4.shield()) || !this.hasLineOfSight(snapshot4.anchor(), snapshot4.shield())) ? null : snapshot4.shield();
@@ -458,9 +452,9 @@ BlockPlacementController.Callback {
             for (int i5 = -1; i5 <= 2; ++i5) {
                 for (int i6 = -2; i6 <= 2; ++i6) {
                     for (int i7 = -2; i7 <= 2; ++i7) {
-                        BlockPos pos11 = pos10.method_10069(i6, i5, i7);
+                        BlockPos pos11 = pos10.add(i6, i5, i7);
                         if (!set2.add(pos11) || !AutoAnchor.mc.world.isChunkLoaded(pos11) || vec.squaredDistanceTo(Vec3d.ofCenter((Vec3i)pos11)) > (d11 + 1.0) * (d11 + 1.0) || this.isAnchorWorking(pos11)) continue;
-                        boolean flag7 = AutoAnchor.mc.world.getBlockState(pos11).isOf(Blocks.field_23152);
+                        boolean flag7 = AutoAnchor.mc.world.getBlockState(pos11).isOf(Blocks.RESPAWN_ANCHOR);
                         if (flag7) {
                             ++i4;
                         }
@@ -486,7 +480,7 @@ BlockPlacementController.Callback {
         block5: for (U var32 : list6) {
             if (snapshot8 != null && var32.bound() <= snapshot8.value()) break;
             BlockPos pos13 = var32.pos();
-            boolean flag8 = AutoAnchor.mc.world.getBlockState(pos13).isOf(Blocks.field_23152);
+            boolean flag8 = AutoAnchor.mc.world.getBlockState(pos13).isOf(Blocks.RESPAWN_ANCHOR);
             Snapshot snapshot6 = this.evaluate(pos13, null, list5, 0.0, 0.0);
             if (snapshot6 == null) continue;
             d15 = Math.max(d15, snapshot6.damage());
@@ -558,7 +552,7 @@ BlockPlacementController.Callback {
         double d16 = this.reach();
         for (Vec3d vec5 : AutoCrystal.adjacentFaces(pos17, vec4)) {
             BlockHitResult blockHitResult;
-            if (vec4.squaredDistanceTo(vec5) > d16 * d16 || box.raycast(vec4, vec5).isPresent() || (blockHitResult = AutoAnchor.mc.world.raycast(new RaycastContext(vec4, vec5, RaycastContext.ShapeType.field_17559, RaycastContext.FluidHandling.field_1348, (Entity)AutoAnchor.mc.player))).getType() != HitResult.Type.field_1333 && !blockHitResult.getBlockPos().equals((Object)pos17)) continue;
+            if (vec4.squaredDistanceTo(vec5) > d16 * d16 || box.raycast(vec4, vec5).isPresent() || (blockHitResult = AutoAnchor.mc.world.raycast(new RaycastContext(vec4, vec5, RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, (Entity)AutoAnchor.mc.player))).getType() != HitResult.Type.MISS && !blockHitResult.getBlockPos().equals((Object)pos17)) continue;
             return true;
         }
         return false;
