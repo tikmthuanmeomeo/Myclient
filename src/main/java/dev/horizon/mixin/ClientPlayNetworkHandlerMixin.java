@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientPlayNetworkHandler.class)
 public abstract class ClientPlayNetworkHandlerMixin {
-    @Inject(method = "onEntityStatus", at = @At("TAIL"))
+    @Inject(method = "method_11148", at = @At("TAIL"))
     private void horizon$onEntityStatus(EntityStatusS2CPacket packet, CallbackInfo ci) {
         AutoCrystal autoCrystal = AutoCrystal.getAutoCrystal();
         if (autoCrystal != null) autoCrystal.onEntityStatus(packet);

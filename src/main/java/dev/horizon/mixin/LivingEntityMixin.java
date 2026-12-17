@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
-    @ModifyVariable(method = "turnHead", at = @At("HEAD"), argsOnly = true)
+    @ModifyVariable(method = "method_6031", at = @At("HEAD"), argsOnly = true)
     private float horizon$turnHead(float yaw) {
         if ((Object) this != MinecraftClient.getInstance().player) return yaw;
         AutoAnchor anchor = AutoAnchor.getAutoAnchor();

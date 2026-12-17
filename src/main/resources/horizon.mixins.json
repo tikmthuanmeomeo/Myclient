@@ -4,5 +4,5 @@
   "package": "dev.horizon.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": ["ClientPlayNetworkHandlerMixin", "EntityMixin", "CameraMixin", "LivingEntityMixin"],
-  "injectors": {"defaultRequire": 1}
+  "injectors": {"defaultRequire": 0}
 }

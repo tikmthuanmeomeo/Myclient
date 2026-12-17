@@ -21,7 +21,7 @@ public abstract class CameraMixin {
     @Shadow public abstract boolean isThirdPerson();
     @Shadow public abstract Entity getFocusedEntity();
 
-    @Inject(method = "update", at = @At("TAIL"))
+    @Inject(method = "method_19321", at = @At("TAIL"))
     private void horizon$update(World area, Entity focused, boolean thirdPerson, boolean inverseView, float tickDelta, CallbackInfo ci) {
         Entity entity = getFocusedEntity();
         if (entity == null || !ViewController.isIndependentView()) return;
