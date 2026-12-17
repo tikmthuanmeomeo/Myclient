@@ -1,13 +1,17 @@
 package dev.zenoware;
 
+import dev.zenoware.ClientLog;
 import dev.zenoware.InteractionCoordinator;
 import dev.zenoware.RayBoxMath;
 import dev.zenoware.RotationArbiter;
 import dev.zenoware.ViewController;
+import dev.zenoware.Zenoware;
 import dev.zenoware.module.AutoAnchor;
 import dev.zenoware.module.BooleanSetting;
+import dev.zenoware.module.Category;
 import dev.zenoware.module.MCFriend;
 import dev.zenoware.module.ModeSetting;
+import dev.zenoware.module.Module;
 import dev.zenoware.module.NetworkImpact;
 import dev.zenoware.module.NumberSetting;
 import java.util.ArrayList;

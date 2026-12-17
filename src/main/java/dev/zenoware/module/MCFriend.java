@@ -1,5 +1,8 @@
 package dev.zenoware.module;
 
+import dev.zenoware.ClientLog;
+import dev.zenoware.module.Category;
+import dev.zenoware.module.Module;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

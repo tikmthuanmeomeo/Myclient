@@ -1,5 +1,6 @@
 package dev.zenoware;
 
+import dev.zenoware.ClientLog;
 import dev.zenoware.module.AutoAnchor;
 import dev.zenoware.module.AutoCrystal;
 import net.minecraft.util.math.Vec3d;

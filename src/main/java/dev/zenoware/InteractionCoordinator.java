@@ -2,10 +2,16 @@ package dev.zenoware;
 
 import dev.zenoware.AttackReadiness;
 import dev.zenoware.BlockPlacementController;
+import dev.zenoware.CombatState;
+import dev.zenoware.CriticalHitState;
 import dev.zenoware.HitboxAim;
 import dev.zenoware.RayBoxMath;
 import dev.zenoware.ViewController;
+import dev.zenoware.module.AnchorTap;
 import dev.zenoware.module.AutoCrystal;
+import dev.zenoware.module.Criticals;
+import dev.zenoware.module.Module;
+import dev.zenoware.module.RodSwap;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
