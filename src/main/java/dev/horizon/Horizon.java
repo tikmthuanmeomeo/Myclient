@@ -3,6 +3,7 @@ package dev.horizon;
 import dev.horizon.gui.HorizonScreen;
 import dev.horizon.modules.BaseFinder;
 import dev.horizon.modules.Fullbright;
+import dev.horizon.modules.AutoKit;
 import dev.horizon.modules.ModuleList;
 import dev.horizon.modules.TargetHud;
 import dev.zenoware.InteractionCoordinator;
@@ -50,7 +51,7 @@ public class Horizon implements ClientModInitializer {
         ModuleManager mm = Zenoware.getInstance().getModuleManager();
         moduleList = new ModuleList();
         targetHud = new TargetHud();
-        mm.register(new AutoCrystal(), new AutoAnchor(), new MCFriend(),
+        mm.register(new AutoCrystal(), new AutoAnchor(), new AutoKit(), new MCFriend(),
             moduleList, targetHud, new Fullbright(), new BaseFinder());
         Config.load();
         if (!moduleList.isEnabled() && !java.nio.file.Files.exists(
