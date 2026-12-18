@@ -10,21 +10,26 @@ import dev.zenoware.module.Module;
 import dev.zenoware.module.NumberSetting;
 import dev.zenoware.module.Setting;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.IntConsumer;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.input.KeyInput;
+import net.minecraft.text.Style;
+import net.minecraft.text.StyleSpriteSource;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
-/** Horizontal click GUI: one column per category side by side. Left click toggles, right click opens settings. */
+/** Click GUI: one vertical list, Combat on top, then Visual, Base Finder and Color. Right click opens a module's settings. */
 public class HorizonScreen extends Screen {
-    private static final String[] COLUMNS = {"Combat", "Visual", "Base Finder", "Color"};
-    private static final int COLOR_COL = 3;
+    private static final String[] SECTIONS = {"COMBAT", "VISUAL", "BASE FINDER", "COLOR"};
+    private static final int COLOR_SECTION = 3;
     private static final int[][] ACCENT_PRESETS = {
         {140, 100, 255}, {70, 140, 255}, {60, 210, 230}, {80, 220, 120},
         {240, 200, 60}, {255, 140, 60}, {255, 80, 90}, {255, 110, 200}
@@ -32,12 +37,17 @@ public class HorizonScreen extends Screen {
     private static final int[][] BG_PRESETS = {
         {16, 16, 24}, {6, 6, 8}, {10, 16, 34}, {24, 12, 36}, {12, 24, 20}, {30, 14, 16}
     };
-    private static final Set<Module> EXPANDED = new HashSet<>();
-    private static final double[] SCROLL = new double[COLUMNS.length];
+    // Inter faces copied from Zenoware's ClickUI (assets/horizon/font/*.json)
+    private static final Identifier F_TITLE = Identifier.of("horizon", "title");
+    private static final Identifier F_MODULE = Identifier.of("horizon", "module");
+    private static final Identifier F_BODY = Identifier.of("horizon", "body");
+    private static final Identifier F_SECTION = Identifier.of("horizon", "section");
 
-    private final double[] maxScroll = new double[COLUMNS.length];
-    private final int[] colX = new int[COLUMNS.length];
-    private int colW, listTop, listBottom;
+    private static final Set<Module> EXPANDED = new HashSet<>();
+    private static double scroll;
+    private final Map<Module, Float> hover = new HashMap<>();
+
+    private double maxScroll;
     private Module binding;
     private String hoverTip = "";
 
@@ -74,7 +84,7 @@ public class HorizonScreen extends Screen {
         super.removed();
     }
 
-    // ---------- clip + regions ----------
+    // ---------- clip + regions + text ----------
     private void pushClip(int x1, int y1, int x2, int y2) {
         if (!clipStack.isEmpty()) {
             int[] t = clipStack.get(clipStack.size() - 1);
@@ -102,18 +112,38 @@ public class HorizonScreen extends Screen {
         return mx >= x1 && mx < x2 && my >= y1 && my < y2;
     }
 
-    private String fit(String s, int maxW) {
-        if (textRenderer.getWidth(s) <= maxW) return s;
-        while (s.length() > 1 && textRenderer.getWidth(s + "..") > maxW) s = s.substring(0, s.length() - 1);
+    private static Text styled(String s, Identifier font) {
+        return Text.literal(s).setStyle(Style.EMPTY.withFont(new StyleSpriteSource.Font(font)));
+    }
+
+    private int tw(String s, Identifier font) {
+        return textRenderer.getWidth(styled(s, font));
+    }
+
+    private int tw(String s) {
+        return tw(s, F_BODY);
+    }
+
+    private String fit(String s, int maxW, Identifier font) {
+        if (tw(s, font) <= maxW) return s;
+        while (s.length() > 1 && tw(s + "..", font) > maxW) s = s.substring(0, s.length() - 1);
         return s + "..";
     }
 
+    private String fit(String s, int maxW) {
+        return fit(s, maxW, F_BODY);
+    }
+
+    private void text(DrawContext ctx, String s, int x, int y, int color, Identifier font) {
+        ctx.drawText(textRenderer, styled(s, font), x, y, color, false);
+    }
+
     private void text(DrawContext ctx, String s, int x, int y, int color) {
-        ctx.drawText(textRenderer, s, x, y, color, false);
+        text(ctx, s, x, y, color, F_BODY);
     }
 
     private void textRight(DrawContext ctx, String s, int xRight, int y, int color) {
-        ctx.drawText(textRenderer, s, xRight - textRenderer.getWidth(s), y, color, false);
+        text(ctx, s, xRight - tw(s), y, color, F_BODY);
     }
 
     // ---------- render ----------
@@ -124,61 +154,67 @@ public class HorizonScreen extends Screen {
         clipStack.clear();
         hoverTip = "";
 
-        pw = Math.min(width - 20, 900);
-        ph = Math.min(height - 20, 420);
+        pw = Math.min(width - 24, 360);
+        ph = Math.min(height - 24, 440);
         px = (width - pw) / 2;
         py = (height - ph) / 2;
-        cx = px + 8;
-        cy = py + 28;
-        cw = pw - 16;
-        ch = ph - 28 - 22;
+        cx = px + 10;
+        cw = pw - 20;
+        cy = py + 38;
+        ch = ph - 38 - 24;
 
         int accent = Theme.accent();
-        Draw.rrect(ctx, px - 1, py - 1, px + pw + 1, py + ph + 1, Theme.accentAlpha(0x70));
+        Draw.rrect(ctx, px - 1, py - 1, px + pw + 1, py + ph + 1, Theme.accentAlpha(0x60));
         Draw.rrect(ctx, px, py, px + pw, py + ph, Theme.panel());
-        Draw.rrect(ctx, px, py, px + pw, py + 24, Theme.shade(8));
-        text(ctx, "HORIZON", px + 12, py + 8, accent);
+        Draw.rrect(ctx, px, py, px + pw, py + 30, Theme.shade(6));
+        ctx.fill(px + 1, py + 30, px + pw - 1, py + 31, Theme.accentAlpha(0x90));
+        text(ctx, "HORIZON", px + 14, py + 10, accent, F_TITLE);
+        String hint = "Right Shift to close";
+        text(ctx, hint, px + pw - 14 - tw(hint), py + 11, Theme.subText(), F_BODY);
 
-        int gap = 8;
-        colW = (cw - gap * (COLUMNS.length - 1)) / COLUMNS.length;
-        listTop = cy + 24;
-        listBottom = cy + ch;
-        for (int i = 0; i < COLUMNS.length; i++) {
-            int x = cx + i * (colW + gap);
-            colX[i] = x;
-            Draw.rrect(ctx, x, cy, x + colW, cy + 20, Theme.shade(14));
-            ctx.fill(x + 6, cy + 19, x + colW - 6, cy + 20, accent);
-            int tw = textRenderer.getWidth(COLUMNS[i]);
-            text(ctx, COLUMNS[i], x + (colW - tw) / 2, cy + 6, Theme.text());
-
-            pushClip(x, listTop, x + colW, listBottom);
-            ctx.enableScissor(x, listTop, x + colW, listBottom);
-            double sc = Math.max(0, Math.min(maxScroll[i], SCROLL[i]));
-            SCROLL[i] = sc;
-            int contentH = i == COLOR_COL
-                ? renderColor(ctx, x, colW, listTop - (int) sc)
-                : renderColumn(ctx, i, x, colW, listTop - (int) sc, mx, my);
-            maxScroll[i] = Math.max(0, contentH - (listBottom - listTop));
-            ctx.disableScissor();
-            popClip();
-
-            if (maxScroll[i] > 0) {
-                int trackH = listBottom - listTop;
-                int barH = (int) Math.max(14, trackH * (trackH / (double) contentH));
-                int barY = listTop + (int) ((trackH - barH) * (sc / maxScroll[i]));
-                ctx.fill(x + colW - 2, barY, x + colW, barY + barH, Theme.accentAlpha(0xA0));
+        pushClip(cx, cy, cx + cw, cy + ch);
+        ctx.enableScissor(cx, cy, cx + cw, cy + ch);
+        scroll = Math.max(0, Math.min(maxScroll, scroll));
+        int rw = cw - 8;
+        int y0 = cy - (int) scroll;
+        int y = y0;
+        for (int sec = 0; sec < SECTIONS.length; sec++) {
+            text(ctx, SECTIONS[sec], cx + 2, y + 3, Theme.subText(), F_SECTION);
+            ctx.fill(cx + 2 + tw(SECTIONS[sec], F_SECTION) + 8, y + 7, cx + rw, y + 8, Theme.shade(30));
+            y += 18;
+            if (sec == COLOR_SECTION) {
+                y += renderColor(ctx, cx, rw, y);
+            } else {
+                List<Module> mods = modulesFor(sec);
+                if (mods.isEmpty()) {
+                    text(ctx, "No modules here yet.", cx + 4, y + 2, Theme.subText());
+                    y += 18;
+                }
+                for (Module m : mods) {
+                    y += drawModule(ctx, m, cx, y, rw, mx, my) + 4;
+                }
             }
+            y += 8;
+        }
+        maxScroll = Math.max(0, (y - y0) - ch);
+        ctx.disableScissor();
+        popClip();
+
+        if (maxScroll > 0) {
+            int barH = (int) Math.max(18, ch * (ch / (double) (y - y0)));
+            int barY = cy + (int) ((ch - barH) * (scroll / maxScroll));
+            ctx.fill(cx + cw - 3, barY, cx + cw - 1, barY + barH, Theme.accentAlpha(0xB0));
         }
 
         String foot = hoverTip.isEmpty()
             ? (binding != null ? "Press a key for " + binding.getName() + "  (Esc = cancel, Del = clear)"
-                : "Left click: toggle  |  Right click: settings  |  Middle click: bind key  |  Scroll: scroll column")
+                : "Left click: toggle   Right click: settings   Middle click: bind key")
             : hoverTip;
-        text(ctx, fit(foot, pw - 24), px + 12, py + ph - 15, Theme.subText());
+        text(ctx, fit(foot, pw - 28), px + 14, py + ph - 16, Theme.subText());
     }
 
-    private List<Module> modulesFor(int col) {
-        Category c = col == 0 ? Category.COMBAT : col == 1 ? Category.VISUAL : Category.BASEFINDER;
+    private List<Module> modulesFor(int section) {
+        Category c = section == 0 ? Category.COMBAT : section == 1 ? Category.VISUAL : Category.BASEFINDER;
         List<Module> out = new ArrayList<>();
         for (Module m : Zenoware.getInstance().getModuleManager().all()) {
             if (m.getCategory() == c) out.add(m);
@@ -187,31 +223,36 @@ public class HorizonScreen extends Screen {
     }
 
     private int rowHeight(Setting<?> s) {
-        return s instanceof NumberSetting ? 24 : 17;
-    }
-
-    /** Draws one category column starting at y; returns the content height. */
-    private int renderColumn(DrawContext ctx, int col, int x, int w, int y0, int mx, int my) {
-        List<Module> mods = modulesFor(col);
-        if (mods.isEmpty()) {
-            text(ctx, "No modules here yet.", x + 4, y0 + 4, Theme.subText());
-            return 20;
-        }
-        int y = y0;
-        for (Module m : mods) {
-            y += drawModule(ctx, m, x, y, w, mx, my) + 3;
-        }
-        return y - y0;
+        return s instanceof NumberSetting ? 26 : 19;
     }
 
     private int drawModule(DrawContext ctx, Module m, int x, int y, int w, int mx, int my) {
         boolean on = m.isEnabled();
-        int rowH = 20;
-        boolean hov = over(mx, my, x, y, x + w, y + rowH) && over(mx, my, x, listTop, x + w, listBottom);
-        Draw.rrect(ctx, x, y, x + w, y + rowH, on ? Theme.accentAlpha(0xC8) : Theme.shade(hov ? 30 : 18));
-        text(ctx, fit(m.getName(), w - 44), x + 8, y + 6, on ? 0xFFFFFFFF : Theme.text());
-        String right = binding == m ? "[...]" : (m.getKeyBind() > 0 ? "[" + keyName(m.getKeyBind()) + "]" : (EXPANDED.contains(m) ? "v" : ">"));
-        textRight(ctx, right, x + w - 7, y + 6, on ? 0xFFFFFFFF : Theme.subText());
+        int rowH = 24;
+        boolean hov = over(mx, my, x, y, x + w, y + rowH) && over(mx, my, cx, cy, cx + cw, cy + ch);
+        float a = hover.getOrDefault(m, 0f);
+        a += ((hov ? 1f : 0f) - a) * 0.3f;
+        hover.put(m, a);
+
+        Draw.rrect(ctx, x, y, x + w, y + rowH, on ? Theme.accentAlpha(0x34) : Theme.shade(16));
+        if (a > 0.02f) Draw.rrect(ctx, x, y, x + w, y + rowH, ((int) (a * 0x26) << 24) | 0xFFFFFF);
+        if (on) ctx.fill(x, y + 4, x + 3, y + rowH - 4, Theme.accent());
+
+        String name = fit(m.getName(), w - 120, F_MODULE);
+        text(ctx, name, x + 12, y + 8, on ? 0xFFFFFFFF : Theme.text(), F_MODULE);
+        if (binding == m) {
+            text(ctx, "[press key]", x + 18 + tw(name, F_MODULE), y + 8, Theme.accent());
+        } else if (m.getKeyBind() > 0) {
+            text(ctx, "[" + keyName(m.getKeyBind()) + "]", x + 18 + tw(name, F_MODULE), y + 8, Theme.subText());
+        }
+        // switch on the right, chevron before it
+        int sx = x + w - 34, sy = y + 6;
+        Draw.rrect(ctx, sx, sy, sx + 24, sy + 12, on ? Theme.accent() : Theme.shade(44));
+        int kx = on ? sx + 14 : sx + 2;
+        Draw.rrect(ctx, kx, sy + 2, kx + 8, sy + 10, 0xFFFFFFFF);
+        boolean open = EXPANDED.contains(m);
+        textRight(ctx, open ? "v" : ">", sx - 8, y + 8, Theme.subText());
+
         final Module mod = m;
         addRegion(x, y, x + w, y + rowH, b -> {
             if (b == 0) { mod.toggle(); Config.save(); }
@@ -219,26 +260,27 @@ public class HorizonScreen extends Screen {
             else if (b == 2) binding = (binding == mod) ? null : mod;
         }, null, m.getName() + ": " + m.getDescription());
         if (hov) hoverTip = m.getName() + ": " + m.getDescription();
-        if (!EXPANDED.contains(m)) return rowH;
+        if (!open) return rowH;
 
         List<Setting<?>> vis = new ArrayList<>();
         for (Setting<?> s : m.getSettings()) if (s.isVisible()) vis.add(s);
         int total = 0;
         for (Setting<?> s : vis) total += rowHeight(s);
-        if (vis.isEmpty()) total = 17;
-        int sy = y + rowH;
-        ctx.fill(x + 2, sy, x + w - 2, sy + total + 2, Theme.shade(10));
+        if (vis.isEmpty()) total = 19;
+        int sy2 = y + rowH + 2;
+        Draw.rrect(ctx, x + 6, sy2, x + w - 2, sy2 + total + 4, Theme.shade(8));
+        ctx.fill(x + 6, sy2 + 3, x + 8, sy2 + total + 1, Theme.accentAlpha(0x80));
         if (vis.isEmpty()) {
-            text(ctx, "No settings", x + 9, sy + 5, Theme.subText());
-            return rowH + total + 2;
+            text(ctx, "No settings", x + 16, sy2 + 7, Theme.subText());
+            return rowH + 2 + total + 4;
         }
-        int ry = sy + 1;
+        int ry = sy2 + 2;
         for (Setting<?> s : vis) {
             int rh = rowHeight(s);
-            drawSetting(ctx, s, x + 2, ry, w - 4, rh, mx, my);
+            drawSetting(ctx, s, x + 10, ry, w - 16, rh, mx, my);
             ry += rh;
         }
-        return rowH + total + 2;
+        return rowH + 2 + total + 4;
     }
 
     private void drawSetting(DrawContext ctx, Setting<?> s, int x, int ry, int w, int rh, int mx, int my) {
@@ -296,11 +338,11 @@ public class HorizonScreen extends Screen {
         };
     }
 
-    // ---------- color column ----------
+    // ---------- color section ----------
     private int renderColor(DrawContext ctx, int x, int w, int y0) {
         int y = y0 + 2;
         colorTitle(ctx, "Accent color", x + 2, y);
-        y += 16;
+        y += 18;
         y = slider(ctx, "Red", x + 2, y, w - 6, Theme.accentR, 0, 255, v -> { Theme.accentR = v; Theme.rainbow = false; });
         y = slider(ctx, "Green", x + 2, y, w - 6, Theme.accentG, 0, 255, v -> { Theme.accentG = v; Theme.rainbow = false; });
         y = slider(ctx, "Blue", x + 2, y, w - 6, Theme.accentB, 0, 255, v -> { Theme.accentB = v; Theme.rainbow = false; });
@@ -308,23 +350,23 @@ public class HorizonScreen extends Screen {
             Theme.accentR = p[0]; Theme.accentG = p[1]; Theme.accentB = p[2]; Theme.rainbow = false;
         });
         toggleRow(ctx, "Rainbow accent", x + 2, y + 4, w - 6, Theme.rainbow, () -> Theme.rainbow = !Theme.rainbow);
-        y += 26;
+        y += 28;
 
         colorTitle(ctx, "Background color", x + 2, y);
-        y += 16;
+        y += 18;
         y = slider(ctx, "Red", x + 2, y, w - 6, Theme.bgR, 0, 255, v -> Theme.bgR = v);
         y = slider(ctx, "Green", x + 2, y, w - 6, Theme.bgG, 0, 255, v -> Theme.bgG = v);
         y = slider(ctx, "Blue", x + 2, y, w - 6, Theme.bgB, 0, 255, v -> Theme.bgB = v);
         y = slider(ctx, "Opacity", x + 2, y, w - 6, Theme.bgAlpha, 90, 255, v -> Theme.bgAlpha = v);
         y = swatches(ctx, x + 2, y + 2, w - 6, BG_PRESETS, p -> { Theme.bgR = p[0]; Theme.bgG = p[1]; Theme.bgB = p[2]; });
 
-        Draw.rrect(ctx, x + 2, y + 2, x + 2 + 100, y + 20, Theme.shade(30));
-        text(ctx, "Reset colors", x + 14, y + 7, Theme.text());
-        addRegion(x + 2, y + 2, x + 2 + 100, y + 20, b -> {
+        Draw.rrect(ctx, x + 2, y + 2, x + 2 + 110, y + 24, Theme.shade(30));
+        text(ctx, "Reset colors", x + 14, y + 9, Theme.text(), F_MODULE);
+        addRegion(x + 2, y + 2, x + 2 + 110, y + 24, b -> {
             Theme.accentR = 140; Theme.accentG = 100; Theme.accentB = 255;
             Theme.bgR = 16; Theme.bgG = 16; Theme.bgB = 24; Theme.bgAlpha = 235; Theme.rainbow = false;
         }, null, "Restore the default look");
-        return y + 24 - y0;
+        return y + 28 - y0;
     }
 
     private int swatches(DrawContext ctx, int x, int y, int w, int[][] presets, java.util.function.Consumer<int[]> apply) {
@@ -339,8 +381,8 @@ public class HorizonScreen extends Screen {
     }
 
     private void colorTitle(DrawContext ctx, String s, int x, int y) {
-        text(ctx, s, x, y, Theme.accent());
-        ctx.fill(x, y + 11, x + textRenderer.getWidth(s), y + 12, Theme.accentAlpha(0x60));
+        text(ctx, s, x, y, Theme.accent(), F_MODULE);
+        ctx.fill(x, y + 12, x + tw(s, F_MODULE), y + 13, Theme.accentAlpha(0x60));
     }
 
     private int slider(DrawContext ctx, String label, int x, int y, int w, int value, int min, int max, java.util.function.IntConsumer set) {
@@ -409,12 +451,7 @@ public class HorizonScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
-        for (int i = 0; i < COLUMNS.length; i++) {
-            if (mouseX >= colX[i] && mouseX < colX[i] + colW) {
-                SCROLL[i] = Math.max(0, Math.min(maxScroll[i], SCROLL[i] - vertical * 24));
-                return true;
-            }
-        }
+        scroll = Math.max(0, Math.min(maxScroll, scroll - vertical * 28));
         return true;
     }
 

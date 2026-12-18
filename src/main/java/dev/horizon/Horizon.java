@@ -23,6 +23,7 @@ import org.lwjgl.glfw.GLFW;
 
 public class Horizon implements ClientModInitializer {
     private boolean openKeyDown;
+    public static boolean hookRefreshed, hookCoordinated;
     private ModuleList moduleList;
     private TargetHud targetHud;
 
@@ -68,9 +69,12 @@ public class Horizon implements ClientModInitializer {
         }
         openKeyDown = down;
         ModuleManager mm = Zenoware.getInstance().getModuleManager();
-        // modules plan first, then the coordinator aims and executes in the same tick
-        mm.refresh();
-        if (mc.player != null && mc.world != null) {
+        // normally the player-tick mixin drives modules and the coordinator; this only covers a hook that did not fire
+        boolean refreshed = hookRefreshed, coordinated = hookCoordinated;
+        hookRefreshed = false;
+        hookCoordinated = false;
+        if (!refreshed) mm.refresh();
+        if (!coordinated && mc.player != null && mc.world != null) {
             InteractionCoordinator.tick();
             InteractionCoordinator.process();
         }
