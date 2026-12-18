@@ -63,8 +63,8 @@ implements PlacementPreview.Callback {
     private ClientWorld clientWorld;
     private final NumberSetting range = this.number("Range", "Maximum crystal interaction distance", 4.5, 2.0, 6.0, 0.5);
     private final NumberSetting targetRange = this.number("Target Range", "Search distance for opponents", 10.0, 2.0, 16.0, 1.0);
-    private final NumberSetting y = this.number("Break Delay", "Ticks between executed attacks", 2.0, 0.0, 10.0, 1.0);
-    private final NumberSetting placeDelay = this.number("Place Delay", "Ticks between placement attempts", 2.0, 0.0, 10.0, 1.0);
+    private final NumberSetting y = this.number("Break Delay", "Ticks between executed attacks", 1.0, 0.0, 10.0, 1.0);
+    private final NumberSetting placeDelay = this.number("Place Delay", "Ticks between placement attempts", 1.0, 0.0, 10.0, 1.0);
     private final NumberSetting minDamage = this.number("Min Damage", "Minimum estimated target damage in HP; a hit that kills or pops always qualifies", 4.0, 0.0, 20.0, 0.5);
     private final NumberSetting facePlaceHealth = this.number("Face Place Health", "Once a target's health and absorption fall to this, crystals down to 1.5 HP qualify; 0 turns it off", 8.0, 0.0, 36.0, 0.5);
     private final NumberSetting predictTicks = this.number("Predict Ticks", "Score new crystals and obsidian against where a moving target will be after this many ticks", 2.0, 0.0, 10.0, 1.0);
@@ -81,7 +81,7 @@ implements PlacementPreview.Callback {
     private final NumberSetting obsidianDelay = this.number("Obsidian Delay", "Ticks after placing obsidian before the crystal goes on it", 1.0, 0.0, 10.0, 1.0);
     private final BooleanSetting breakValue = this.bool("Break", "Attack crystals that can damage a target", true);
     private final ModeSetting rotation = this.addSetting(new ModeSetting("Rotation", "Visible turns the player while your camera stays free; Crosshair waits for your aim", "Visible", "Visible", "Crosshair"));
-    private final NumberSetting turnSpeed = this.number("Turn Speed", "Maximum visible turn in degrees per tick", 45.0, 5.0, 180.0, 5.0);
+    private final NumberSetting turnSpeed = this.number("Turn Speed", "Maximum visible turn in degrees per tick", 180.0, 5.0, 180.0, 5.0);
     private final NumberSetting aimHold = this.number("Aim Hold", "Consecutive aligned ticks before acting", 1.0, 1.0, 5.0, 1.0);
     private final NumberSetting placeRange = this.number("Place Range", "Placement reach, capped by Range and native block reach", 4.5, 2.0, 6.0, 0.5);
     private final NumberSetting breakRange = this.number("Break Range", "Attack reach, capped by Range and native entity reach", 3.0, 2.0, 6.0, 0.5);
@@ -709,7 +709,6 @@ implements PlacementPreview.Callback {
                         this.clickTiming.reset();
                         return;
                     }
-                    ViewController.acquire(ViewController.Owner.AUTOCRYSTAL);
                     this.lock = AutoCrystal.mc.player;
                     this.lock2 = AutoCrystal.mc.world;
                     this.intValue = AutoCrystal.mc.player.age;

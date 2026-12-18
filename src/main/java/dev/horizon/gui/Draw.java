@@ -2,8 +2,8 @@ package dev.horizon.gui;
 
 import net.minecraft.client.gui.DrawContext;
 
-final class Draw {
-    static void rrect(DrawContext c, int x1, int y1, int x2, int y2, int color) {
+public final class Draw {
+    public static void rrect(DrawContext c, int x1, int y1, int x2, int y2, int color) {
         if (x2 - x1 < 5 || y2 - y1 < 5) {
             c.fill(x1, y1, x2, y2, color);
             return;

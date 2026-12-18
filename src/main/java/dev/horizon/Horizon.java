@@ -4,6 +4,7 @@ import dev.horizon.gui.HorizonScreen;
 import dev.horizon.modules.BaseFinder;
 import dev.horizon.modules.Fullbright;
 import dev.horizon.modules.ModuleList;
+import dev.horizon.modules.TargetHud;
 import dev.zenoware.InteractionCoordinator;
 import dev.zenoware.ModuleManager;
 import dev.zenoware.Zenoware;
@@ -23,6 +24,7 @@ import org.lwjgl.glfw.GLFW;
 public class Horizon implements ClientModInitializer {
     private boolean openKeyDown;
     private ModuleList moduleList;
+    private TargetHud targetHud;
 
     @Override
     public void onInitializeClient() {
@@ -34,14 +36,21 @@ public class Horizon implements ClientModInitializer {
             (ctx, tickCounter) -> {
                 if (moduleList != null && moduleList.isEnabled()) moduleList.render(ctx);
             });
+        HudElementRegistry.attachElementAfter(
+            VanillaHudElements.MISC_OVERLAYS,
+            Identifier.of("horizon", "target_hud"),
+            (ctx, tickCounter) -> {
+                if (targetHud != null && targetHud.isEnabled()) targetHud.render(ctx);
+            });
     }
 
     private void start(MinecraftClient client) {
         Module.bindClient(client);
         ModuleManager mm = Zenoware.getInstance().getModuleManager();
         moduleList = new ModuleList();
+        targetHud = new TargetHud();
         mm.register(new AutoCrystal(), new AutoAnchor(), new MCFriend(),
-            moduleList, new Fullbright(), new BaseFinder());
+            moduleList, targetHud, new Fullbright(), new BaseFinder());
         Config.load();
         if (!moduleList.isEnabled() && !java.nio.file.Files.exists(
                 net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("horizon.properties"))) {
@@ -59,10 +68,11 @@ public class Horizon implements ClientModInitializer {
         }
         openKeyDown = down;
         ModuleManager mm = Zenoware.getInstance().getModuleManager();
+        // modules plan first, then the coordinator aims and executes in the same tick
+        mm.refresh();
         if (mc.player != null && mc.world != null) {
             InteractionCoordinator.tick();
             InteractionCoordinator.process();
         }
-        mm.refresh();
     }
 }

@@ -168,7 +168,6 @@ BlockPlacementController.Callback {
                 this.lock2 = AutoAnchor.mc.player;
                 this.lock3 = AutoAnchor.mc.world;
                 this.intValue = AutoAnchor.mc.player.age;
-                ViewController.acquire(ViewController.Owner.AUTOANCHOR);
             } else {
                 this.claimView();
             }
