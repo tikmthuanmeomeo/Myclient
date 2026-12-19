@@ -884,10 +884,8 @@ extends Module {
             return playerInput4;
         }
         if (!this.movementReference.is("Target") && !this.moveFix.is("None")) {
-            float f11;
-            float f10;
-            float f = playerInput4.forward() == playerInput4.backward() ? 0.0f : (f10 = playerInput4.forward() ? 1.0f : -1.0f);
-            float f2 = playerInput4.left() == playerInput4.right() ? 0.0f : (f11 = playerInput4.left() ? 1.0f : -1.0f);
+            float f10 = playerInput4.forward() == playerInput4.backward() ? 0.0f : (playerInput4.forward() ? 1.0f : -1.0f);
+            float f11 = playerInput4.left() == playerInput4.right() ? 0.0f : (playerInput4.left() ? 1.0f : -1.0f);
             if (f10 == 0.0f && f11 == 0.0f) {
                 return playerInput4;
             }
