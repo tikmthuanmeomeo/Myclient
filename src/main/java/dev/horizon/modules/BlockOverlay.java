@@ -1,6 +1,7 @@
 package dev.horizon.modules;
 
 import dev.horizon.Theme;
+import dev.horizon.mixin.GameRendererAccessor;
 import dev.horizon.mixin.InteractionManagerAccessor;
 import dev.zenoware.module.BooleanSetting;
 import dev.zenoware.module.Category;
@@ -141,9 +142,9 @@ public final class BlockOverlay extends Module {
         long now = System.nanoTime();
         float dt = this.lastFrame == 0L ? 0.0f : Math.min((float)(now - this.lastFrame) / 1.0E9f, 0.1f);
         this.lastFrame = now;
-        BlockHitResult hit = BlockOverlayModule.target(mc);
+        BlockHitResult hit = BlockOverlay.target(mc);
         if (hit != null && this.adopt(mc, hit)) {
-            this.box = this.box == null || this.presence < 0.02f || !this.smooth.getValue() || this.box.getCenter().distanceTo(this.goal.getCenter()) > 6.0 ? this.goal : BlockOverlayModule.lerp(this.box, this.goal, 1.0f - (float)Math.exp(-fv(this.smoothSpeed) * dt));
+            this.box = this.box == null || this.presence < 0.02f || !this.smooth.getValue() || this.box.getCenter().distanceTo(this.goal.getCenter()) > 6.0 ? this.goal : BlockOverlay.lerp(this.box, this.goal, 1.0f - (float)Math.exp(-fv(this.smoothSpeed) * dt));
             this.presence = Math.min(1.0f, this.presence + dt / 0.12f);
         } else {
             hit = null;
@@ -169,7 +170,7 @@ public final class BlockOverlay extends Module {
         if (!(ItemStackParticleEffect instanceof BlockHitResult) || (hit = (BlockHitResult)ItemStackParticleEffect).getType() != HitResult.Type.BLOCK || hit.isInsideBlock()) {
             return null;
         }
-        if (!mc.gameRenderer.shouldRenderBlockOutline()) {
+        if (!((GameRendererAccessor) mc.gameRenderer).horizon$shouldRenderBlockOutline()) {
             return null;
         }
         BlockPos at = hit.getBlockPos();
@@ -184,7 +185,7 @@ public final class BlockOverlay extends Module {
         BlockPos ref;
         ClientWorld world = mc.world;
         BlockPos at = hit.getBlockPos();
-        BlockPos other = BlockOverlayModule.partner(world, at, world.getBlockState(at));
+        BlockPos other = BlockOverlay.partner(world, at, world.getBlockState(at));
         BlockPos class_23382 = ref = other != null && other.compareTo((Vec3i)at) < 0 ? other : at;
         BlockPos second = other == null ? null : (ref.equals((Object)at) ? other : at);
         BlockState refState = world.getBlockState(ref);
@@ -304,9 +305,9 @@ public final class BlockOverlay extends Module {
     private void draw() {
         this.fade = this.presence * this.presence * (3.0f - 2.0f * this.presence);
         double pop = 0.94 + 0.06 * (double)this.fade;
-        double[] x = BlockOverlayModule.axis(this.box.minX, this.box.maxX, this.goal.minX, this.goal.maxX, (double)this.pos.getX() - this.goal.minX, pop);
-        double[] y = BlockOverlayModule.axis(this.box.minY, this.box.maxY, this.goal.minY, this.goal.maxY, (double)this.pos.getY() - this.goal.minY, pop);
-        double[] z = BlockOverlayModule.axis(this.box.minZ, this.box.maxZ, this.goal.minZ, this.goal.maxZ, (double)this.pos.getZ() - this.goal.minZ, pop);
+        double[] x = BlockOverlay.axis(this.box.minX, this.box.maxX, this.goal.minX, this.goal.maxX, (double)this.pos.getX() - this.goal.minX, pop);
+        double[] y = BlockOverlay.axis(this.box.minY, this.box.maxY, this.goal.minY, this.goal.maxY, (double)this.pos.getY() - this.goal.minY, pop);
+        double[] z = BlockOverlay.axis(this.box.minZ, this.box.maxZ, this.goal.minZ, this.goal.maxZ, (double)this.pos.getZ() - this.goal.minZ, pop);
         this.ax = x[0];
         this.bx = x[1];
         this.ay = y[0];
@@ -331,7 +332,7 @@ public final class BlockOverlay extends Module {
         if (lines) {
             List<double[]> outlineEdges = this.edges;
             if (this.faceOnly.getValue()) {
-                outlineEdges = BlockOverlayModule.faceEdges(this.faceBox, this.face);
+                outlineEdges = BlockOverlay.faceEdges(this.faceBox, this.face);
             }
             this.outline(outlineEdges);
         }
@@ -354,7 +355,7 @@ public final class BlockOverlay extends Module {
         ArrayList<double[]> pieces = new ArrayList<double[]>(list.size() * 4);
         ArrayList<Integer> colors = new ArrayList<Integer>(list.size() * 4);
         for (double[] e : list) {
-            double length = Math.sqrt(BlockOverlayModule.sq(e[3] - e[0]) + BlockOverlayModule.sq(e[4] - e[1]) + BlockOverlayModule.sq(e[5] - e[2]));
+            double length = Math.sqrt(BlockOverlay.sq(e[3] - e[0]) + BlockOverlay.sq(e[4] - e[1]) + BlockOverlay.sq(e[5] - e[2]));
             int n = varies ? MathHelper.clamp((int)((int)Math.ceil(length / 0.125)), (int)1, (int)16) : 1;
             for (int i = 0; i < n; ++i) {
                 double t0 = (double)i / (double)n;
@@ -400,7 +401,7 @@ public final class BlockOverlay extends Module {
     private void faceFill(Box b, Direction d, float alpha, double inflate) {
         Vec3d min = this.world(b.minX, b.minY, b.minZ).subtract(inflate, inflate, inflate);
         Vec3d max = this.world(b.maxX, b.maxY, b.maxZ).add(inflate, inflate, inflate);
-        Vec3d centre = BlockOverlayModule.faceCentre(b, d);
+        Vec3d centre = BlockOverlay.faceCentre(b, d);
         int c = this.colorAt(centre.x, centre.y, centre.z);
         int argb = MathHelper.clamp((int)Math.round(alpha * this.fade * 255.0f), (int)0, (int)255) << 24 | c & 0xFFFFFF;
         VisibilityConfigurable drawn = GizmoDrawing.face((Vec3d)min, (Vec3d)max, (Direction)d, (DrawStyle)DrawStyle.filled((int)argb));
@@ -432,7 +433,7 @@ public final class BlockOverlay extends Module {
         if (this.colorMode.is(SOLID)) {
             return base;
         }
-        double u = (BlockOverlayModule.norm(lx, this.localBounds.minX, this.localBounds.maxX) + BlockOverlayModule.norm(ly, this.localBounds.minY, this.localBounds.maxY) + BlockOverlayModule.norm(lz, this.localBounds.minZ, this.localBounds.maxZ)) / 3.0;
+        double u = (BlockOverlay.norm(lx, this.localBounds.minX, this.localBounds.maxX) + BlockOverlay.norm(ly, this.localBounds.minY, this.localBounds.maxY) + BlockOverlay.norm(lz, this.localBounds.minZ, this.localBounds.maxZ)) / 3.0;
         double d = shift = this.flow.getValue() ? this.time * (double)0.35f : 0.0;
         if (this.colorMode.is(RAINBOW)) {
             double hue = u * 0.5 - shift;
