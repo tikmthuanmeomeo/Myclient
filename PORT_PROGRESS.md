@@ -23,3 +23,8 @@ locals in Aura.onTick reconstructed by hand, real CriticalHitState + accessors +
 Not run in game (no Minecraft here), so runtime behaviour is untested.
 Next task from user: port the "visual" modules from /mnt/user-data/uploads/anubis_visual_modules_1.zip.
 Token note: user pasted a GitHub token in chat for pushing; it must NOT be stored in memory or files.
+
+Visual port (Anubis zip), user chose "chac tay" scope: Custom FOV + Block Overlay -> DONE, CI build OK, untested in game.
+BlockOverlay draws with GizmoDrawing inside MinecraftClient.newGizmoScope() at HEAD of WorldRenderer.render (method_22710);
+vanilla outline cancelled on method_62210 while the module runs. Not ported (missing Anubis classes/assets):
+Character 3D, Knife skin/models, Weapon Inspect, Hand Aura, Hands.
