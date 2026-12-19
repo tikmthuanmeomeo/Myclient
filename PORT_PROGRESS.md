@@ -14,5 +14,9 @@ version renamed attackedThisTick). Stubs: ElytraTarget, AutoTrap, AutoWeb, Targe
 Mixins: tick hooks (applySprint/applyMovementFix/canStartSprinting), jump hooks, LivingEntityRenderer body yaw,
 ClientPlayerEntityAccessor, TickRateMonitor world-time hook. Aura registered in Horizon.java. View setting added.
 
-Next: fix CI compile errors, then verify jar, deliver Horizon-Client.jar.
+Status: Aura port BUILT OK on CI (status 0). Fixed CFR artifacts in Aura (GOTO block, lambda, undeclared locals in onTick).
+Also ported: real CriticalHitState (Smart Crit), accessors (MinecraftClient/KeyBinding/ClientPlayerEntity),
+ClientConnection.send hook, AutoTotem.isActive. Not verified in game (no Minecraft here).
+
+Next: port visual modules from the uploaded anubis_visual_modules_1.zip (user request after Aura).
 Token note: user pasted a GitHub token in chat for pushing; it must NOT be stored in memory or files.
