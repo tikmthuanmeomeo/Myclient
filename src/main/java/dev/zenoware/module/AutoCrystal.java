@@ -246,8 +246,13 @@ implements PlacementPreview.Callback {
         this.text3 = "Waiting for a target";
     }
 
+    @Override
+    public boolean allowsScreenInteractions() {
+        return true;
+    }
+
     private boolean canAct() {
-        return !(!this.isRuntimeActive() || !this.isInGame() || !InteractionCoordinator.canAct() || !mc.isWindowFocused() || !this.isVisibleMode() || (Boolean)this.pauseUsingItem.getValue() != false && AutoCrystal.mc.player.isUsingItem() || (Boolean)this.pauseWeakness.getValue() != false && this.hasWeakness());
+        return !(!this.isRuntimeActive() || !this.isInGame() || !InteractionCoordinator.mayAct(this) || !mc.isWindowFocused() || !this.isVisibleMode() || (Boolean)this.pauseUsingItem.getValue() != false && AutoCrystal.mc.player.isUsingItem() || (Boolean)this.pauseWeakness.getValue() != false && this.hasWeakness());
     }
 
     private boolean isVisibleMode() {

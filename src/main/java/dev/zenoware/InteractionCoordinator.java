@@ -148,6 +148,15 @@ public final class InteractionCoordinator {
         return client3.player != null && client3.world != null && client3.interactionManager != null && client3.player.isAlive() && !client3.player.isSpectator();
     }
 
+    /** True with no screen open, or with a screen open while some active module opted in to acting through screens. */
+    public static boolean screenInteractionsAllowed() {
+        if (MinecraftClient.getInstance().currentScreen == null) return true;
+        for (Module m : Zenoware.getInstance().getModuleManager().all()) {
+            if (m.isRuntimeActive() && m.allowsScreenInteractions()) return true;
+        }
+        return false;
+    }
+
     public static boolean canAct() {
         return InteractionCoordinator.canInteractNow() && !ViewController.isFreecam();
     }
@@ -374,7 +383,7 @@ public final class InteractionCoordinator {
     public static void process() {
         InteractionCoordinator.syncTick();
         if (InteractionCoordinator.isPlayerAlive() && !ViewController.isFreecam()) {
-            if (!InteractionCoordinator.canInteractNow()) {
+            if (!InteractionCoordinator.screenInteractionsAllowed()) {
                 PENDING_INTERACTIONS.clear();
                 pendingInteraction = null;
                 BlockPlacementController.reset();

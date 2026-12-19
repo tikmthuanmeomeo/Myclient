@@ -1,6 +1,7 @@
 package dev.horizon.mixin;
 
 import dev.horizon.Horizon;
+import dev.horizon.MovementFix;
 import dev.zenoware.InteractionCoordinator;
 import dev.zenoware.Zenoware;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -25,5 +26,10 @@ public abstract class ClientPlayerEntityTickMixin {
         Horizon.hookCoordinated = true;
         InteractionCoordinator.tick();
         InteractionCoordinator.process();
+    }
+
+    @Inject(method = "method_6007()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/class_744;method_3129()V", shift = At.Shift.AFTER))
+    private void horizon$afterInput(CallbackInfo ci) {
+        MovementFix.apply((ClientPlayerEntity) (Object) this);
     }
 }

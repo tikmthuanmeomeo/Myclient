@@ -28,8 +28,8 @@ import org.lwjgl.glfw.GLFW;
 
 /** Click GUI: one vertical list, Combat on top, then Visual, Base Finder and Color. Right click opens a module's settings. */
 public class HorizonScreen extends Screen {
-    private static final String[] SECTIONS = {"COMBAT", "VISUAL", "BASE FINDER", "COLOR"};
-    private static final int COLOR_SECTION = 3;
+    private static final String[] PAGES = {"Combat", "Visual", "Base Finder", "Colors"};
+    private static final int COLOR_PAGE = 3;
     private static final int[][] ACCENT_PRESETS = {
         {140, 100, 255}, {70, 140, 255}, {60, 210, 230}, {80, 220, 120},
         {240, 200, 60}, {255, 140, 60}, {255, 80, 90}, {255, 110, 200}
@@ -44,7 +44,8 @@ public class HorizonScreen extends Screen {
     private static final Identifier F_SECTION = Identifier.of("horizon", "section");
 
     private static final Set<Module> EXPANDED = new HashSet<>();
-    private static double scroll;
+    private static final double[] SCROLL = new double[4];
+    private static int page;
     private final Map<Module, Float> hover = new HashMap<>();
 
     private double maxScroll;
@@ -154,47 +155,61 @@ public class HorizonScreen extends Screen {
         clipStack.clear();
         hoverTip = "";
 
-        pw = Math.min(width - 24, 360);
-        ph = Math.min(height - 24, 440);
+        pw = Math.min(width - 24, 580);
+        ph = Math.min(height - 24, 360);
         px = (width - pw) / 2;
         py = (height - ph) / 2;
-        cx = px + 10;
-        cw = pw - 20;
-        cy = py + 38;
-        ch = ph - 38 - 24;
-
+        int sb = 132;
         int accent = Theme.accent();
-        Draw.rrect(ctx, px - 1, py - 1, px + pw + 1, py + ph + 1, Theme.accentAlpha(0x60));
+
+        Draw.rrect(ctx, px - 1, py - 1, px + pw + 1, py + ph + 1, Theme.accentAlpha(0x50));
         Draw.rrect(ctx, px, py, px + pw, py + ph, Theme.panel());
-        Draw.rrect(ctx, px, py, px + pw, py + 30, Theme.shade(6));
-        ctx.fill(px + 1, py + 30, px + pw - 1, py + 31, Theme.accentAlpha(0x90));
-        text(ctx, "HORIZON", px + 14, py + 10, accent, F_TITLE);
-        String hint = "Right Shift to close";
-        text(ctx, hint, px + pw - 14 - tw(hint), py + 11, Theme.subText(), F_BODY);
+        Draw.rrect(ctx, px, py, px + sb, py + ph, Theme.shade(6));
+        ctx.fill(px + sb, py + 4, px + sb + 1, py + ph - 4, Theme.shade(28));
+
+        // sidebar: logo, nav
+        Draw.logo(ctx, px + 12, py + 12, 26);
+        text(ctx, "Horizon", px + 44, py + 14, 0xFFFFFFFF, F_MODULE);
+        text(ctx, "Version 1.0", px + 44, py + 26, Theme.subText(), F_SECTION);
+        text(ctx, "MODULES", px + 14, py + 54, Theme.subText(), F_SECTION);
+        int ny = py + 68;
+        for (int i = 0; i < 3; i++) {
+            drawNav(ctx, i, px + 8, ny, sb - 16, mx, my);
+            ny += 24;
+        }
+        text(ctx, "CLIENT", px + 14, ny + 8, Theme.subText(), F_SECTION);
+        drawNav(ctx, COLOR_PAGE, px + 8, ny + 22, sb - 16, mx, my);
+
+        // main
+        int mx0 = px + sb + 16;
+        cx = mx0;
+        cw = pw - sb - 32;
+        cy = py + 52;
+        ch = ph - 52 - 24;
+        text(ctx, PAGES[page], mx0, py + 14, 0xFFFFFFFF, F_TITLE);
+        String sub;
+        if (page == COLOR_PAGE) {
+            sub = "Accent and background";
+        } else {
+            List<Module> mods = modulesFor(page);
+            int on = 0;
+            for (Module m : mods) if (m.isEnabled()) on++;
+            sub = on + " of " + mods.size() + " active";
+        }
+        text(ctx, sub, mx0, py + 31, Theme.subText(), F_BODY);
 
         pushClip(cx, cy, cx + cw, cy + ch);
         ctx.enableScissor(cx, cy, cx + cw, cy + ch);
-        scroll = Math.max(0, Math.min(maxScroll, scroll));
+        SCROLL[page] = Math.max(0, Math.min(maxScroll, SCROLL[page]));
         int rw = cw - 8;
-        int y0 = cy - (int) scroll;
+        int y0 = cy - (int) SCROLL[page];
         int y = y0;
-        for (int sec = 0; sec < SECTIONS.length; sec++) {
-            text(ctx, SECTIONS[sec], cx + 2, y + 3, Theme.subText(), F_SECTION);
-            ctx.fill(cx + 2 + tw(SECTIONS[sec], F_SECTION) + 8, y + 7, cx + rw, y + 8, Theme.shade(30));
-            y += 18;
-            if (sec == COLOR_SECTION) {
-                y += renderColor(ctx, cx, rw, y);
-            } else {
-                List<Module> mods = modulesFor(sec);
-                if (mods.isEmpty()) {
-                    text(ctx, "No modules here yet.", cx + 4, y + 2, Theme.subText());
-                    y += 18;
-                }
-                for (Module m : mods) {
-                    y += drawModule(ctx, m, cx, y, rw, mx, my) + 4;
-                }
-            }
-            y += 8;
+        if (page == COLOR_PAGE) {
+            y += renderColor(ctx, cx, rw, y);
+        } else {
+            List<Module> mods = modulesFor(page);
+            if (mods.isEmpty()) text(ctx, "No modules here yet.", cx + 4, y + 2, Theme.subText());
+            for (Module m : mods) y += drawModule(ctx, m, cx, y, rw, mx, my) + 6;
         }
         maxScroll = Math.max(0, (y - y0) - ch);
         ctx.disableScissor();
@@ -202,7 +217,7 @@ public class HorizonScreen extends Screen {
 
         if (maxScroll > 0) {
             int barH = (int) Math.max(18, ch * (ch / (double) (y - y0)));
-            int barY = cy + (int) ((ch - barH) * (scroll / maxScroll));
+            int barY = cy + (int) ((ch - barH) * (SCROLL[page] / maxScroll));
             ctx.fill(cx + cw - 3, barY, cx + cw - 1, barY + barH, Theme.accentAlpha(0xB0));
         }
 
@@ -210,11 +225,30 @@ public class HorizonScreen extends Screen {
             ? (binding != null ? "Press a key for " + binding.getName() + "  (Esc = cancel, Del = clear)"
                 : "Left click: toggle   Right click: settings   Middle click: bind key")
             : hoverTip;
-        text(ctx, fit(foot, pw - 28), px + 14, py + ph - 16, Theme.subText());
+        text(ctx, fit(foot, cw), mx0, py + ph - 16, Theme.subText());
     }
 
-    private List<Module> modulesFor(int section) {
-        Category c = section == 0 ? Category.COMBAT : section == 1 ? Category.VISUAL : Category.BASEFINDER;
+    private void drawNav(DrawContext ctx, int idx, int x, int y, int w, int mx, int my) {
+        boolean sel = page == idx;
+        boolean hov = over(mx, my, x, y, x + w, y + 22);
+        if (sel) {
+            Draw.rrect(ctx, x, y, x + w, y + 22, Theme.shade(30));
+            ctx.fill(x, y + 4, x + 2, y + 18, Theme.accent());
+        } else if (hov) {
+            Draw.rrect(ctx, x, y, x + w, y + 22, Theme.shade(18));
+        }
+        text(ctx, PAGES[idx], x + 12, y + 7, sel ? 0xFFFFFFFF : Theme.text(), F_MODULE);
+        if (idx != COLOR_PAGE) {
+            int on = 0;
+            for (Module m : modulesFor(idx)) if (m.isEnabled()) on++;
+            if (on > 0) textRight(ctx, String.valueOf(on), x + w - 8, y + 7, Theme.subText());
+        }
+        final int target = idx;
+        addRegion(x, y, x + w, y + 22, b -> { if (b == 0) page = target; }, null, PAGES[idx]);
+    }
+
+    private List<Module> modulesFor(int idx) {
+        Category c = idx == 0 ? Category.COMBAT : idx == 1 ? Category.VISUAL : Category.BASEFINDER;
         List<Module> out = new ArrayList<>();
         for (Module m : Zenoware.getInstance().getModuleManager().all()) {
             if (m.getCategory() == c) out.add(m);
@@ -228,7 +262,7 @@ public class HorizonScreen extends Screen {
 
     private int drawModule(DrawContext ctx, Module m, int x, int y, int w, int mx, int my) {
         boolean on = m.isEnabled();
-        int rowH = 24;
+        int rowH = 36;
         boolean hov = over(mx, my, x, y, x + w, y + rowH) && over(mx, my, cx, cy, cx + cw, cy + ch);
         float a = hover.getOrDefault(m, 0f);
         a += ((hov ? 1f : 0f) - a) * 0.3f;
@@ -236,22 +270,23 @@ public class HorizonScreen extends Screen {
 
         Draw.rrect(ctx, x, y, x + w, y + rowH, on ? Theme.accentAlpha(0x34) : Theme.shade(16));
         if (a > 0.02f) Draw.rrect(ctx, x, y, x + w, y + rowH, ((int) (a * 0x26) << 24) | 0xFFFFFF);
-        if (on) ctx.fill(x, y + 4, x + 3, y + rowH - 4, Theme.accent());
+        if (on) ctx.fill(x, y + 6, x + 3, y + rowH - 6, Theme.accent());
 
-        String name = fit(m.getName(), w - 120, F_MODULE);
-        text(ctx, name, x + 12, y + 8, on ? 0xFFFFFFFF : Theme.text(), F_MODULE);
+        String name = fit(m.getName(), w - 130, F_MODULE);
+        text(ctx, name, x + 14, y + 7, on ? 0xFFFFFFFF : Theme.text(), F_MODULE);
         if (binding == m) {
-            text(ctx, "[press key]", x + 18 + tw(name, F_MODULE), y + 8, Theme.accent());
+            text(ctx, "[press key]", x + 20 + tw(name, F_MODULE), y + 7, Theme.accent());
         } else if (m.getKeyBind() > 0) {
-            text(ctx, "[" + keyName(m.getKeyBind()) + "]", x + 18 + tw(name, F_MODULE), y + 8, Theme.subText());
+            text(ctx, "[" + keyName(m.getKeyBind()) + "]", x + 20 + tw(name, F_MODULE), y + 7, Theme.subText());
         }
-        // switch on the right, chevron before it
-        int sx = x + w - 34, sy = y + 6;
+        text(ctx, fit(m.getDescription(), w - 110), x + 14, y + 21, Theme.subText(), F_BODY);
+
+        int sx = x + w - 36, sy = y + 12;
         Draw.rrect(ctx, sx, sy, sx + 24, sy + 12, on ? Theme.accent() : Theme.shade(44));
         int kx = on ? sx + 14 : sx + 2;
         Draw.rrect(ctx, kx, sy + 2, kx + 8, sy + 10, 0xFFFFFFFF);
         boolean open = EXPANDED.contains(m);
-        textRight(ctx, open ? "v" : ">", sx - 8, y + 8, Theme.subText());
+        textRight(ctx, open ? "v" : ">", sx - 8, y + 14, Theme.subText());
 
         final Module mod = m;
         addRegion(x, y, x + w, y + rowH, b -> {
@@ -451,7 +486,7 @@ public class HorizonScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
-        scroll = Math.max(0, Math.min(maxScroll, scroll - vertical * 28));
+        SCROLL[page] = Math.max(0, Math.min(maxScroll, SCROLL[page] - vertical * 28));
         return true;
     }
 
