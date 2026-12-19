@@ -18,5 +18,8 @@ Status: Aura port BUILT OK on CI (status 0). Fixed CFR artifacts in Aura (GOTO b
 Also ported: real CriticalHitState (Smart Crit), accessors (MinecraftClient/KeyBinding/ClientPlayerEntity),
 ClientConnection.send hook, AutoTotem.isActive. Not verified in game (no Minecraft here).
 
-Next: port visual modules from the uploaded anubis_visual_modules_1.zip (user request after Aura).
+Status: Aura port COMPLETE and CI build OK (all compile errors fixed: CFR GOTO/lambda artifacts and missing
+locals in Aura.onTick reconstructed by hand, real CriticalHitState + accessors + ClientConnection send hook added).
+Not run in game (no Minecraft here), so runtime behaviour is untested.
+Next task from user: port the "visual" modules from /mnt/user-data/uploads/anubis_visual_modules_1.zip.
 Token note: user pasted a GitHub token in chat for pushing; it must NOT be stored in memory or files.
