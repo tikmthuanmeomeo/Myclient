@@ -893,7 +893,7 @@ extends Module {
             }
             double d42 = this.moveFix.is("Targeted") && f10 > 0.0f && f11 == 0.0f ? d41 : MathHelper.wrapDegrees((double)Math.toDegrees(Aura.yawDifference(f9, f10, f11)));
             float[] fs = Aura.sinCos(d42, f8);
-            input2.movementVector = new Vec2f(fs[1], fs[0]).normalize();
+            dev.horizon.MovementFix.setMove(input2, new Vec2f(fs[1], fs[0]).normalize());
             return new PlayerInput(fs[0] > 0.0f, fs[0] < 0.0f, fs[1] > 0.0f, fs[1] < 0.0f, playerInput4.jump(), playerInput4.sneak(), playerInput4.sprint());
         }
         return playerInput4;

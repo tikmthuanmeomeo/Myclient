@@ -25,7 +25,7 @@ public final class MovementFix {
         return null;
     }
 
-    private static void setMove(Input in, Vec2f v) {
+    public static void setMove(Input in, Vec2f v) {
         try {
             if (MOVEMENT != null) MOVEMENT.set(in, v);
         } catch (Throwable ignored) { }
