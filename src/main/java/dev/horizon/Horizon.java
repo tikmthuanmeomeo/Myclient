@@ -2,6 +2,7 @@ package dev.horizon;
 
 import dev.horizon.gui.HorizonScreen;
 import dev.horizon.modules.BaseFinder;
+import dev.horizon.modules.FakePlayer;
 import dev.horizon.modules.Fullbright;
 import dev.horizon.modules.AutoKit;
 import dev.horizon.modules.AutoTotem;
@@ -53,7 +54,7 @@ public class Horizon implements ClientModInitializer {
         moduleList = new ModuleList();
         targetHud = new TargetHud();
         mm.register(new AutoCrystal(), new AutoAnchor(), new AutoKit(), new AutoTotem(), new MCFriend(),
-            moduleList, targetHud, new Fullbright(), new BaseFinder());
+            moduleList, targetHud, new Fullbright(), new BaseFinder(), new FakePlayer());
         Config.load();
         if (!moduleList.isEnabled() && !java.nio.file.Files.exists(
                 net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("horizon.properties"))) {
