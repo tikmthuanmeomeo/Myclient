@@ -3,7 +3,7 @@ package dev.zenoware;
 import dev.zenoware.CombatState;
 import dev.zenoware.HotbarSlotLock;
 import dev.zenoware.Zenoware;
-import dev.zenoware.module.AutoTotem;
+import dev.horizon.modules.AutoTotem;
 import dev.zenoware.module.LungeSwap;
 import dev.zenoware.module.Module;
 import net.minecraft.client.MinecraftClient;

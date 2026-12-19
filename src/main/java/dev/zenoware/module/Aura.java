@@ -1,5 +1,6 @@
 package dev.zenoware.module;
 
+import net.minecraft.util.hit.EntityHitResult;
 import dev.zenoware.BlockPlacementController;
 import dev.zenoware.ClientLog;
 import dev.zenoware.CombatState;
@@ -74,7 +75,7 @@ extends Module {
     private static Aura aura;
     public static volatile boolean flag;
     private final ModeSetting activation = (ModeSetting)this.addSetting(new ModeSetting("Activation", "Toggle acts until you switch it off; Hold only acts while the module shortcut is held", "Toggle", "Toggle", "Hold")).displayName("Keybind Mode");
-    private final ModeSetting rotation = this.addSetting(new ModeSetting(this, "Rotation", "Rotation engine that turns the player toward the aim point", "Sloth", new String[]{"Sloth", "FunTime", "Polar", "HvH", "Matrix", "Legit"}){
+    private final ModeSetting rotation = this.addSetting(new ModeSetting("Rotation", "Rotation engine that turns the player toward the aim point", "Sloth", new String[]{"Sloth", "FunTime", "Polar", "HvH", "Matrix", "Legit"}){
 
         @Override
         public void setValue(String text2) {
@@ -87,7 +88,7 @@ extends Module {
         }
     });
     private final ModeSetting view = this.addSetting(new ModeSetting("View", "Visible turns your head toward the target but keeps the camera where you are looking (like Auto Crystal); Camera turns the camera with you", "Visible", "Visible", "Camera"));
-    private final ModeSetting auraMode = this.addSetting(new ModeSetting(this, "Aura Mode", "Blatant aims and swings on every chance; Normal waits until the attack is about to land", "Normal", new String[]{"Blatant", "Normal"}){
+    private final ModeSetting auraMode = this.addSetting(new ModeSetting("Aura Mode", "Blatant aims and swings on every chance; Normal waits until the attack is about to land", "Normal", new String[]{"Blatant", "Normal"}){
 
         @Override
         public void setValue(String text3) {
@@ -99,7 +100,7 @@ extends Module {
             return super.acceptsValue(Aura.normalizeAuraMode(text3));
         }
     });
-    private final ModeSetting combatVersion = this.addSetting(new ModeSetting(this, "Combat Version", "1.9+ waits for the attack charge; 1.8 clicks at the CPS range", "1.9", new String[]{"1.9", "1.8"}){
+    private final ModeSetting combatVersion = this.addSetting(new ModeSetting("Combat Version", "1.9+ waits for the attack charge; 1.8 clicks at the CPS range", "1.9", new String[]{"1.9", "1.8"}){
 
         @Override
         public void setValue(String text4) {
@@ -158,7 +159,7 @@ extends Module {
     private final NumberSetting minCps = this.addSetting(new NumberSetting("Min CPS", "Lowest 1.8 clicks per second", 8.0, 4.0, 16.0, 0.5));
     private final NumberSetting maxCps = this.addSetting(new NumberSetting("Max CPS", "Highest 1.8 clicks per second", 11.0, 4.0, 16.0, 0.5));
     private final BooleanSetting autoJump = this.addSetting(new BooleanSetting("Auto Jump", "Jump to set up criticals", false));
-    private final BooleanSetting smartAimVisibility = this.addSetting(new BooleanSetting(this, "Smart Aim Visibility", "Move the aim point to the nearest visible part of the target", true){
+    private final BooleanSetting smartAimVisibility = this.addSetting(new BooleanSetting("Smart Aim Visibility", "Move the aim point to the nearest visible part of the target", true){
 
         @Override
         public String getDisplayName() {
@@ -350,6 +351,23 @@ extends Module {
      */
     @Override
     public void onTick() {
+        ClientPlayerEntity player2;
+        boolean flag4, flag5, i2, i3, elytraActiveEarly, elytraChasing, i4, i9, i5, i6, i10, i7, i8, flag6, canElytraStrike, flag7, attackedNow, flag8, b, flag9;
+        boolean v0, v1, v3, v4, v5;
+        float f, f2, f3, f4, v2;
+        double d2, boxDist, d7, preAimDist, d3, d4, d5, d6;
+        long l, l2;
+        ElytraTarget elytraTargetEarly, elytraTarget;
+        TargetSelector.Filter filter2;
+        LivingEntity etTarget, living, living2, living3;
+        RotationAngles rotationAngles, rotationAngles2, rotationAngles3, rotationAngles4, rotationAngles5, rotationAngles6;
+        RotationEngine rotationEngine2;
+        Box box2, box3, box4;
+        Vec3d vec;
+        EntityHitResult entityHitResult;
+        Entity var48_50;
+        Runnable task;
+        String smartStatus;
         block25: {
             block28: {
                 block29: {

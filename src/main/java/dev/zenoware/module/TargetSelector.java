@@ -120,7 +120,7 @@ public final class TargetSelector {
         ClientPlayerEntity player6 = MinecraftClient.getInstance().player;
         Comparator<LivingEntity> comparator2 = Comparator.comparingDouble(entity -> player6.squaredDistanceTo((Entity)entity));
         return switch (text) {
-            case "Health" -> Comparator.comparingDouble(arg -> arg.getHealth() + arg.getAbsorptionAmount()).thenComparing(comparator2);
+            case "Health" -> Comparator.<LivingEntity>comparingDouble(arg -> arg.getHealth() + arg.getAbsorptionAmount()).thenComparing(comparator2);
             case "FOV" -> Comparator.comparingDouble(TargetSelector::angleTo).thenComparing(comparator2);
             case "Armor" -> Comparator.comparingDouble(LivingEntity::getArmor).thenComparingDouble(arg -> arg.getHealth() + arg.getAbsorptionAmount());
             default -> comparator2;
