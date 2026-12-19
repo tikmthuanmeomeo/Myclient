@@ -1,0 +1,18 @@
+# Aura port progress (Horizon <- Zenoware 2.2.6)
+
+Goal (user): port Zenoware Aura (kill aura) in full: 6 rotation engines, Smart Crit, Move Fix, plus a new
+`View` setting (Visible = head turns, camera stays, like AutoCrystal; Camera = camera turns too).
+
+Method: /home/claude/remap2.py maps Zenoware's decompiled (intermediary) source to yarn using res/yarn.tiny
+(taken from branch horizon-result). Mixin strings stay intermediary. CI = push to horizon-client, jar lands on
+branch horizon-result (status.txt 0 = ok, build.log has javac errors).
+
+Done: copied Aura, AttackController, PlayerRaycast, AimPointTracker, AimPoints, Rotation* + 6 engines,
+MotorNoiseModel, TargetSelector, PerlinNoise, TickRateMonitor, Reach, ReachAttributeOverride, HotbarSwapSession,
+HotbarSlotLock, KeybindNames, CombatState (isInWorld kept as Horizon's "player != null"; Zenoware's state
+version renamed attackedThisTick). Stubs: ElytraTarget, AutoTrap, AutoWeb, TargetStrafe, LungeSwap, InputUtil.
+Mixins: tick hooks (applySprint/applyMovementFix/canStartSprinting), jump hooks, LivingEntityRenderer body yaw,
+ClientPlayerEntityAccessor, TickRateMonitor world-time hook. Aura registered in Horizon.java. View setting added.
+
+Next: fix CI compile errors, then verify jar, deliver Horizon-Client.jar.
+Token note: user pasted a GitHub token in chat for pushing; it must NOT be stored in memory or files.
