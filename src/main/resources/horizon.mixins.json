@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "dev.horizon.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["ClientPlayNetworkHandlerMixin", "EntityMixin", "CameraMixin", "LivingEntityMixin", "ClientPlayerEntityTickMixin", "ClientPlayerEntityAccessor", "LivingEntityRendererMixin", "MinecraftClientAccessor", "KeyBindingAccessor", "ClientConnectionSendMixin"],
+  "client": ["ClientPlayNetworkHandlerMixin", "EntityMixin", "CameraMixin", "LivingEntityMixin", "ClientPlayerEntityTickMixin", "ClientPlayerEntityAccessor", "LivingEntityRendererMixin", "MinecraftClientAccessor", "KeyBindingAccessor", "ClientConnectionSendMixin", "GameRendererFovMixin", "InteractionManagerAccessor", "WorldRendererBlockOverlayMixin"],
   "injectors": {"defaultRequire": 0}
 }
