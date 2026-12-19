@@ -39,7 +39,6 @@ import dev.zenoware.module.SlothRotation;
 import dev.zenoware.module.TargetSelector;
 import dev.zenoware.module.TargetStrafe;
 import dev.zenoware.module.TickRateMonitor;
-import java.lang.invoke.LambdaMetafactory;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -434,20 +433,8 @@ extends Module {
                 vec = this.aimPointFor(this.livingEntity, i6 != false);
                 rotationAngles3 = RotationMath.anglesTo(vec);
                 v1 = i10 = PlayerRaycast.distanceToBox(player2, box2) <= d2 && (flag4 != false || i9 != false);
-                if (!i10) ** GOTO lbl-1000
-                if (i2) ** GOTO lbl-1000
                 v2 = flag4 != false ? 0.5f : 1.15f;
-                if (f <= v2) lbl-1000:
-                // 2 sources
-
-                {
-                    v3 = true;
-                } else lbl-1000:
-                // 2 sources
-
-                {
-                    v3 = false;
-                }
+                v3 = i10 && (i2 != false || f <= v2);
                 i7 = v3;
                 flag6 = this.stopUsingItem(i7 != false);
                 v4 = i8 = this.rotationEngine == this.z;
@@ -505,7 +492,7 @@ extends Module {
                             }
                         }
                         living3 = living2;
-                        task = (Boolean)this.wallBypass.getValue() != false ? (Runnable)LambdaMetafactory.metafactory(null, null, null, ()V, lambda$onTick$4(net.minecraft.LivingEntity ), ()V)((LivingEntity)living3) : null;
+                        task = (Boolean)this.wallBypass.getValue() != false ? Aura.wallBypassTask((LivingEntity)living3) : null;
                         attackedNow = flag9 = this.attackController.attack(player2, new AttackController.Decision(living2, box3, rotationAngles5.yaw, rotationAngles5.pitch, d5, i3 != false, elytraChasing != false ? AttackController.CritMode.NONE : this.getCritMode(), elytraChasing != false ? AttackController.SprintReset.NONE : this.getSprintReset(), (Boolean)this.shieldBreaker.getValue(), (Boolean)this.eating.getValue(), (Boolean)this.raycast.getValue() != false && i3 == false && elytraChasing == false, b != false, (Boolean)this.autoJump.getValue() != false && elytraChasing == false, (Boolean)this.predictCriticals.getValue() != false && elytraChasing == false, task, this.isCombatVersion(), (Boolean)this.tpsSync.getValue(), (Boolean)this.randomizeTiming.getValue(), flag4 != false || elytraChasing != false, ((Double)this.minCps.getValue()).floatValue(), ((Double)this.maxCps.getValue()).floatValue()));
                         this.releaseClicks();
                         if (flag9) {
@@ -1077,6 +1064,10 @@ extends Module {
 
     public static PlayerInput stripSprint(PlayerInput playerInput7) {
         return CombatState.withoutMovement(playerInput7);
+    }
+
+    private static Runnable wallBypassTask(LivingEntity target) {
+        return () -> Aura.lambda$onTick$4(target);
     }
 
     private static /* synthetic */ void lambda$onTick$4(LivingEntity living3) {
