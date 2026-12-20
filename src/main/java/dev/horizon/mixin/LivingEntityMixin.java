@@ -3,6 +3,7 @@ package dev.horizon.mixin;
 import dev.zenoware.module.AutoAnchor;
 import dev.zenoware.module.Aura;
 import dev.zenoware.module.AutoCrystal;
+import dev.zenoware.module.CrystalDriver;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,7 +20,7 @@ public abstract class LivingEntityMixin {
         if ((Object) this != MinecraftClient.getInstance().player) return yaw;
         AutoAnchor anchor = AutoAnchor.getAutoAnchor();
         if (anchor != null) yaw = anchor.headYaw(yaw);
-        AutoCrystal crystal = AutoCrystal.getAutoCrystal();
+        CrystalDriver crystal = AutoCrystal.driver();
         if (crystal != null) yaw = crystal.headYaw(yaw);
         return yaw;
     }

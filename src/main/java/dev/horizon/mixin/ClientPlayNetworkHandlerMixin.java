@@ -1,6 +1,7 @@
 package dev.horizon.mixin;
 
 import dev.zenoware.module.AutoCrystal;
+import dev.zenoware.module.CrystalDriver;
 import dev.zenoware.module.TickRateMonitor;
 import net.minecraft.network.packet.s2c.play.WorldTimeUpdateS2CPacket;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
@@ -14,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ClientPlayNetworkHandlerMixin {
     @Inject(method = "method_11148", at = @At("TAIL"))
     private void horizon$onEntityStatus(EntityStatusS2CPacket packet, CallbackInfo ci) {
-        AutoCrystal autoCrystal = AutoCrystal.getAutoCrystal();
+        CrystalDriver autoCrystal = AutoCrystal.driver();
         if (autoCrystal != null) autoCrystal.onEntityStatus(packet);
     }
 

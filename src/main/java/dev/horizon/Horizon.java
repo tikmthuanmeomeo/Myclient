@@ -17,6 +17,7 @@ import dev.zenoware.ModuleManager;
 import dev.zenoware.Zenoware;
 import dev.zenoware.module.AutoAnchor;
 import dev.zenoware.module.AutoCrystal;
+import dev.zenoware.module.AutoCrystalV2;
 import dev.zenoware.module.MCFriend;
 import dev.zenoware.module.Module;
 import net.fabricmc.api.ClientModInitializer;
@@ -64,7 +65,7 @@ public class Horizon implements ClientModInitializer {
         ModuleManager mm = Zenoware.getInstance().getModuleManager();
         moduleList = new ModuleList();
         targetHud = new TargetHud();
-        mm.register(new AutoCrystal(), new AutoAnchor(), new AutoKit(), new AutoTotem(), new MCFriend(),
+        mm.register(new AutoCrystal(), new AutoCrystalV2(), new AutoAnchor(), new AutoKit(), new AutoTotem(), new MCFriend(),
             moduleList, targetHud, new Fullbright(), new BaseFinder(), new FakePlayer(), new Aura(), new CustomFov(), new BlockOverlay(), new CsKnife());
         Config.load();
         if (!moduleList.isEnabled() && !java.nio.file.Files.exists(

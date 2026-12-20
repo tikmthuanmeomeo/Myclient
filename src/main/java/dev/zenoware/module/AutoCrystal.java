@@ -57,7 +57,8 @@ import net.minecraft.client.world.ClientWorld;
 import net.minecraft.client.network.ClientPlayerEntity;
 public final class AutoCrystal
 extends Module
-implements PlacementPreview.Callback {
+implements PlacementPreview.Callback,
+CrystalDriver {
     private final PlacementPreview placementPreview;
     private ClientPlayerEntity clientPlayerEntity;
     private ClientWorld clientWorld;
@@ -133,6 +134,13 @@ implements PlacementPreview.Callback {
     }
 
     public static AutoCrystal getAutoCrystal() {
+        return autoCrystal;
+    }
+
+    /** The crystal module that is currently switched on (V2 wins if both are). */
+    public static CrystalDriver driver() {
+        AutoCrystalV2 v2 = AutoCrystalV2.getAutoCrystal();
+        if (v2 != null && v2.isEnabled()) return v2;
         return autoCrystal;
     }
 
@@ -220,6 +228,8 @@ implements PlacementPreview.Callback {
 
     @Override
     public void onEnable() {
+        AutoCrystalV2 v2 = AutoCrystalV2.getAutoCrystal();
+        if (v2 != null && v2.isEnabled()) v2.disable();
         this.reset();
         this.placementPreview.onToggle();
         ClientLog.info("AutoCrystal", "Autonomous target selection enabled; native reach, damage limits and final look-ray validation; obsidian bases {}", (Boolean)this.placeObsidian.getValue() != false ? this.obsidianMode.getValue() : "off");
