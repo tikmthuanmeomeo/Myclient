@@ -35,8 +35,12 @@ public abstract class Module {
         this.keyBind = keyBind;
     }
 
+    /** Called after the player (GUI or keybind) toggles a module. */
+    public static java.util.function.BiConsumer<Module, Boolean> toggleListener;
+
     public void toggle() {
         if (enabled) disable(); else enable();
+        if (toggleListener != null) toggleListener.accept(this, enabled);
     }
 
     public void enable() {

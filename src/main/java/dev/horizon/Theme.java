@@ -6,6 +6,7 @@ public final class Theme {
     public static int bgR = 16, bgG = 16, bgB = 24;
     public static int bgAlpha = 235;
     public static boolean rainbow = false;
+    public static boolean notifications = true;
 
     public static int accent() {
         if (rainbow) {

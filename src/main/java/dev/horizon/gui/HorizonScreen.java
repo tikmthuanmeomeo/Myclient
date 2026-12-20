@@ -47,6 +47,17 @@ public class HorizonScreen extends Screen {
     private static final double[] SCROLL = new double[4];
     private static int page;
     private final Map<Module, Float> hover = new HashMap<>();
+    private final Map<Object, Float> anim = new HashMap<>();
+
+    /** Eases a 0..1 value toward the on/off target; used by every switch so they slide instead of snapping. */
+    private float animate(Object key, boolean target) {
+        float goal = target ? 1f : 0f;
+        float a = anim.getOrDefault(key, goal);
+        a += (goal - a) * 0.28f;
+        if (Math.abs(goal - a) < 0.01f) a = goal;
+        anim.put(key, a);
+        return a;
+    }
 
     private double maxScroll;
     private Module binding;
@@ -268,12 +279,17 @@ public class HorizonScreen extends Screen {
         a += ((hov ? 1f : 0f) - a) * 0.3f;
         hover.put(m, a);
 
-        Draw.rrect(ctx, x, y, x + w, y + rowH, on ? Theme.accentAlpha(0x34) : Theme.shade(16));
-        if (a > 0.02f) Draw.rrect(ctx, x, y, x + w, y + rowH, ((int) (a * 0x26) << 24) | 0xFFFFFF);
-        if (on) ctx.fill(x, y + 6, x + 3, y + rowH - 6, Theme.accent());
+        float onA = animate(m, on);
+        Draw.rounded(ctx, x, y, x + w, y + rowH, 6, Draw.lerp(Theme.shade(16), Theme.accentAlpha(0x38), onA));
+        if (a > 0.02f) Draw.rounded(ctx, x, y, x + w, y + rowH, 6, ((int) (a * 0x1c) << 24) | 0xFFFFFF);
+        if (onA > 0.02f) {
+            int bh = Math.round((rowH - 12) * onA);
+            int by = y + rowH / 2 - bh / 2;
+            Draw.rounded(ctx, x + 2, by, x + 5, by + bh, 1, Theme.accent());
+        }
 
         String name = fit(m.getName(), w - 130, F_MODULE);
-        text(ctx, name, x + 14, y + 7, on ? 0xFFFFFFFF : Theme.text(), F_MODULE);
+        text(ctx, name, x + 14, y + 7, Draw.lerp(Theme.text(), 0xFFFFFFFF, onA), F_MODULE);
         if (binding == m) {
             text(ctx, "[press key]", x + 20 + tw(name, F_MODULE), y + 7, Theme.accent());
         } else if (m.getKeyBind() > 0) {
@@ -281,10 +297,8 @@ public class HorizonScreen extends Screen {
         }
         text(ctx, fit(m.getDescription(), w - 110), x + 14, y + 21, Theme.subText(), F_BODY);
 
-        int sx = x + w - 36, sy = y + 12;
-        Draw.rrect(ctx, sx, sy, sx + 24, sy + 12, on ? Theme.accent() : Theme.shade(44));
-        int kx = on ? sx + 14 : sx + 2;
-        Draw.rrect(ctx, kx, sy + 2, kx + 8, sy + 10, 0xFFFFFFFF);
+        int sx = x + w - 40, sy = y + 11;
+        Draw.pill(ctx, sx, sy, 28, 14, onA, Theme.accent(), Theme.shade(44));
         boolean open = EXPANDED.contains(m);
         textRight(ctx, open ? "v" : ">", sx - 8, y + 14, Theme.subText());
 
@@ -329,10 +343,8 @@ public class HorizonScreen extends Screen {
         if (s instanceof BooleanSetting b) {
             text(ctx, fit(s.getDisplayName(), w - 56), x + 9, ry + 5, Theme.text());
             boolean v = b.getValue();
-            int px1 = x + w - 32, py1 = ry + 4;
-            Draw.rrect(ctx, px1, py1, px1 + 22, py1 + 10, v ? Theme.accentAlpha(0xFF) : Theme.shade(40));
-            int kx = v ? px1 + 13 : px1 + 1;
-            ctx.fill(kx, py1 + 1, kx + 8, py1 + 9, 0xFFFFFFFF);
+            int px1 = x + w - 34, py1 = ry + 3;
+            Draw.pill(ctx, px1, py1, 24, 13, animate(b, v), Theme.accent(), Theme.shade(40));
             addRegion(x, ry, x + w, ry + rh, bt -> { if (bt == 0) b.toggle(); }, null, tip);
         } else if (s instanceof ModeSetting mo) {
             text(ctx, fit(s.getDisplayName(), w / 2 - 6), x + 9, ry + 5, Theme.text());
@@ -385,7 +397,8 @@ public class HorizonScreen extends Screen {
             Theme.accentR = p[0]; Theme.accentG = p[1]; Theme.accentB = p[2]; Theme.rainbow = false;
         });
         toggleRow(ctx, "Rainbow accent", x + 2, y + 4, w - 6, Theme.rainbow, () -> Theme.rainbow = !Theme.rainbow);
-        y += 28;
+        toggleRow(ctx, "Notifications", x + 2, y + 24, w - 6, Theme.notifications, () -> Theme.notifications = !Theme.notifications);
+        y += 48;
 
         colorTitle(ctx, "Background color", x + 2, y);
         y += 18;
@@ -438,10 +451,8 @@ public class HorizonScreen extends Screen {
 
     private void toggleRow(DrawContext ctx, String label, int x, int y, int w, boolean v, Runnable toggle) {
         text(ctx, label, x, y + 2, Theme.text());
-        int px1 = x + w - 24;
-        Draw.rrect(ctx, px1, y, px1 + 22, y + 10, v ? Theme.accentAlpha(0xFF) : Theme.shade(40));
-        int kx = v ? px1 + 13 : px1 + 1;
-        ctx.fill(kx, y + 1, kx + 8, y + 9, 0xFFFFFFFF);
+        int px1 = x + w - 28;
+        Draw.pill(ctx, px1, y - 1, 24, 13, animate(label, v), Theme.accent(), Theme.shade(40));
         addRegion(x, y - 2, x + w, y + 12, b -> toggle.run(), null, label);
     }
 

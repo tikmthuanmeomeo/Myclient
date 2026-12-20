@@ -46,6 +46,13 @@ public class Horizon implements ClientModInitializer {
             });
         HudElementRegistry.attachElementAfter(
             VanillaHudElements.MISC_OVERLAYS,
+            Identifier.of("horizon", "notifications"),
+            (ctx, tickCounter) -> Notifications.render(ctx));
+        Module.toggleListener = (module, on) -> {
+            if (Theme.notifications) Notifications.push(module.getName(), on);
+        };
+        HudElementRegistry.attachElementAfter(
+            VanillaHudElements.MISC_OVERLAYS,
             Identifier.of("horizon", "target_hud"),
             (ctx, tickCounter) -> {
                 if (targetHud != null && targetHud.isEnabled()) targetHud.render(ctx);

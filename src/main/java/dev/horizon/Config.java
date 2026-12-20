@@ -29,6 +29,7 @@ public final class Config {
         p.setProperty("theme.bgB", String.valueOf(Theme.bgB));
         p.setProperty("theme.bgAlpha", String.valueOf(Theme.bgAlpha));
         p.setProperty("theme.rainbow", String.valueOf(Theme.rainbow));
+        p.setProperty("theme.notifications", String.valueOf(Theme.notifications));
         for (Module m : Zenoware.getInstance().getModuleManager().all()) {
             p.setProperty(m.getName() + ".key", String.valueOf(m.getKeyBind()));
             if (m.getCategory() == dev.zenoware.module.Category.VISUAL) {
@@ -61,6 +62,7 @@ public final class Config {
         Theme.bgB = i(p, "theme.bgB", Theme.bgB);
         Theme.bgAlpha = i(p, "theme.bgAlpha", Theme.bgAlpha);
         Theme.rainbow = Boolean.parseBoolean(p.getProperty("theme.rainbow", "false"));
+        Theme.notifications = Boolean.parseBoolean(p.getProperty("theme.notifications", "true"));
         for (Module m : Zenoware.getInstance().getModuleManager().all()) {
             m.setKeyBind(i(p, m.getName() + ".key", m.getKeyBind()));
             for (Setting<?> s : m.getSettings()) {
