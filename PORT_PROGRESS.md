@@ -33,3 +33,7 @@ CS Knife (user chose the simplified version): CsKnife module + dev/horizon/knife
 HeldItemRendererMixin (method_3228 HEAD). Voxel models come from Anubis KnifeModels; mesh, palette, deploy flip and inspect
 animation were written from scratch (flat colours via RenderLayers.debugQuads, no arm, no slash trail, no texture).
 CI build OK; visual result (orientation, size) NOT verified in game. Inspect key is a GLFW code setting (default 89 = Y).
+
+UI polish: Draw.rounded/pill/roundedGradientH, animated switches (module row, setting switches, color page toggles),
+Notifications toasts (Module.toggleListener, Theme.notifications persisted in Config), TargetHud redesign (fade/slide in,
+rounded card, gradient health bar with trailing ghost, durability bars, distance chip). CI OK, not seen in game.
