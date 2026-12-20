@@ -96,39 +96,46 @@ public final class CsKnife extends Module {
         KnifeStyle style = KnifeStyle.of(this.knife.getValue());
         if (style == null) return;
         matrices.push();
-        float sqrtSwing = MathHelper.sqrt(swing);
-        matrices.translate(-0.4f * MathHelper.sin(sqrtSwing * (float) Math.PI), 0.2f * MathHelper.sin(sqrtSwing * (float) Math.PI * 2.0f), -0.2f * MathHelper.sin(swing * (float) Math.PI));
-        matrices.translate(0.56f, -0.52f + equip * -0.6f, -0.72f);
-        float sw = MathHelper.sin(swing * swing * (float) Math.PI);
-        matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(45.0f + sw * -20.0f));
-        float h = MathHelper.sin(sqrtSwing * (float) Math.PI);
-        matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Z.rotationDegrees(h * -20.0f));
-        matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_X.rotationDegrees(h * -80.0f));
-        matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(-45.0f));
+        try {
+            float sqrtSwing = MathHelper.sqrt(swing);
+            matrices.translate(-0.4f * MathHelper.sin(sqrtSwing * (float) Math.PI), 0.2f * MathHelper.sin(sqrtSwing * (float) Math.PI * 2.0f), -0.2f * MathHelper.sin(swing * (float) Math.PI));
+            matrices.translate(0.56f, -0.52f + equip * -0.6f, -0.72f);
+            float sw = MathHelper.sin(swing * swing * (float) Math.PI);
+            matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(45.0f + sw * -20.0f));
+            float h = MathHelper.sin(sqrtSwing * (float) Math.PI);
+            matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Z.rotationDegrees(h * -20.0f));
+            matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_X.rotationDegrees(h * -80.0f));
+            matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(-45.0f));
 
-        Matrix4f anim = new Matrix4f();
-        if (equip > 0.0f) {
-            anim.rotateZ((float) Math.toRadians(equip * style.flip));
-        }
-        if (this.inspectStart >= 0L && swing <= 0.0f) {
-            float t = MathHelper.clamp((System.currentTimeMillis() - this.inspectStart) / (float) INSPECT_MS, 0.0f, 1.0f);
-            float ease = t * t * (3.0f - 2.0f * t);
-            float sweep = MathHelper.sin((float) Math.PI * t);
-            anim.translate(-0.10f * sweep, 0.04f * sweep, 0.12f * sweep);
-            anim.rotateY((float) Math.toRadians(ease * 360.0));
-            anim.rotateX((float) Math.toRadians(20.0f * sweep));
-            anim.rotateZ((float) Math.toRadians(-15.0f * sweep));
-        }
-        float scale = style.voxel * this.size.getValue().floatValue();
-        Matrix4f model = new Matrix4f().translate(style.fist).mul(anim).rotate(style.rest).scale(scale).translate(-style.gripX, -style.gripY, -0.5f);
-        matrices.multiplyPositionMatrix(model);
-        int[] colors = this.palette;
-        queue.submitCustom(matrices, RenderLayers.debugQuads(), (entry, consumer) -> {
-            Matrix4f position = entry.getPositionMatrix();
-            for (KnifeMesh part : style.parts) {
-                part.emit(consumer, position, colors);
+            Matrix4f anim = new Matrix4f();
+            if (equip > 0.0f) {
+                anim.rotateZ((float) Math.toRadians(equip * style.flip));
             }
-        });
-        matrices.pop();
+            if (this.inspectStart >= 0L && swing <= 0.0f) {
+                float t = MathHelper.clamp((System.currentTimeMillis() - this.inspectStart) / (float) INSPECT_MS, 0.0f, 1.0f);
+                float ease = t * t * (3.0f - 2.0f * t);
+                float sweep = MathHelper.sin((float) Math.PI * t);
+                anim.translate(-0.10f * sweep, 0.04f * sweep, 0.12f * sweep);
+                anim.rotateY((float) Math.toRadians(ease * 360.0));
+                anim.rotateX((float) Math.toRadians(20.0f * sweep));
+                anim.rotateZ((float) Math.toRadians(-15.0f * sweep));
+            }
+            float scale = style.voxel * this.size.getValue().floatValue();
+            Matrix4f model = new Matrix4f().translate(style.fist).mul(anim).rotate(style.rest).scale(scale).translate(-style.gripX, -style.gripY, -0.5f);
+            matrices.multiplyPositionMatrix(model);
+            int[] colors = this.palette;
+            queue.submitCustom(matrices, RenderLayers.debugQuads(), (entry, consumer) -> {
+                try {
+                    Matrix4f position = entry.getPositionMatrix();
+                    for (KnifeMesh part : style.parts) {
+                        part.emit(consumer, position, colors);
+                    }
+                } catch (Throwable t) {
+                    fail(t);
+                }
+            });
+        } finally {
+            matrices.pop();
+        }
     }
 }
