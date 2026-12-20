@@ -98,8 +98,8 @@ public final class CsKnife extends Module {
     // time, dx, dy, dz, roll, yaw, pitch (dx, roll and yaw are mirrored for the other slash direction)
     private static final float[][] SLASH = {
         {0.00f, 0.00f, 0.00f, 0.00f, 0.0f, 0.0f, 0.0f},
-        {0.20f, 0.30f, 0.22f, 0.06f, 55.0f, 20.0f, -18.0f},
-        {0.50f, -0.30f, -0.24f, -0.14f, -60.0f, -25.0f, 16.0f},
+        {0.20f, 0.22f, 0.34f, 0.04f, 55.0f, 20.0f, -18.0f},
+        {0.50f, -0.42f, -0.02f, -0.12f, -60.0f, -25.0f, 16.0f},
         {1.00f, 0.00f, 0.00f, 0.00f, 0.0f, 0.0f, 0.0f}
     };
     private float slashDir = 1.0f;
