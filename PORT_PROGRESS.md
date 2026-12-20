@@ -28,3 +28,8 @@ Visual port (Anubis zip), user chose "chac tay" scope: Custom FOV + Block Overla
 BlockOverlay draws with GizmoDrawing inside MinecraftClient.newGizmoScope() at HEAD of WorldRenderer.render (method_22710);
 vanilla outline cancelled on method_62210 while the module runs. Not ported (missing Anubis classes/assets):
 Character 3D, Knife skin/models, Weapon Inspect, Hand Aura, Hands.
+
+CS Knife (user chose the simplified version): CsKnife module + dev/horizon/knife/{KnifeMesh,KnifeModels,KnifeStyle} +
+HeldItemRendererMixin (method_3228 HEAD). Voxel models come from Anubis KnifeModels; mesh, palette, deploy flip and inspect
+animation were written from scratch (flat colours via RenderLayers.debugQuads, no arm, no slash trail, no texture).
+CI build OK; visual result (orientation, size) NOT verified in game. Inspect key is a GLFW code setting (default 89 = Y).
