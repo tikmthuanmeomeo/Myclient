@@ -3,6 +3,7 @@ package dev.horizon;
 import dev.horizon.gui.HorizonScreen;
 import dev.horizon.modules.BaseFinder;
 import dev.horizon.modules.BlockOverlay;
+import dev.horizon.modules.CsKnife;
 import dev.horizon.modules.CustomFov;
 import dev.horizon.modules.FakePlayer;
 import dev.zenoware.module.Aura;
@@ -57,7 +58,7 @@ public class Horizon implements ClientModInitializer {
         moduleList = new ModuleList();
         targetHud = new TargetHud();
         mm.register(new AutoCrystal(), new AutoAnchor(), new AutoKit(), new AutoTotem(), new MCFriend(),
-            moduleList, targetHud, new Fullbright(), new BaseFinder(), new FakePlayer(), new Aura(), new CustomFov(), new BlockOverlay());
+            moduleList, targetHud, new Fullbright(), new BaseFinder(), new FakePlayer(), new Aura(), new CustomFov(), new BlockOverlay(), new CsKnife());
         Config.load();
         if (!moduleList.isEnabled() && !java.nio.file.Files.exists(
                 net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("horizon.properties"))) {
