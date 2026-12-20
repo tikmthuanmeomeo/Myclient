@@ -43,3 +43,13 @@ diag, mirrored diag, horizontal, finisher; impact shake), SlashFx (3-layer cyan 
 Catmull-Rom smoothing, pooled sparks, impact burst, age-based fade-out so it outlives the swing), KnifeMesh (faces bucketed
 by direction with camera-facing culling, colours baked per palette), blade tinted cyan during the strike.
 CI OK, not seen in game.
+
+AutoCrystal V2 (Zio logic, Zenoware rotation), lean scope chosen by the user: dev/zenoware/module/AutoCrystalV2.java is a fork
+of AutoCrystal.java. Execution/rotation/timing engine untouched; decision layer replaced by Zio rules (CrystalDamagePolicy:
+min/max self damage, ratio, anti suicide, face place by health/armor/shield, lethal and totem handling, nether portal 0.6,
+ignore nakeds, anti friend kill, ticks existed, pauses mining/eating/mending). User-facing Zio style settings are mapped onto the
+engine's legacy (hidden) fields in syncLegacy(). Auto Swap None/Normal/Silent (Silent = UpdateSelectedSlot packets only).
+Render via gizmos (fill/outline/damage/fade) from WorldRendererBlockOverlayMixin. CrystalDriver interface + AutoCrystal.driver()
+let the shared hooks (InteractionCoordinator, ViewController, LivingEntityMixin, ClientPlayNetworkHandlerMixin) use whichever
+crystal module is on; enabling one disables the other. Not ported: wall range, Sequential/Instant/Await, DamageSync, Multipoint.
+CI OK, not seen in game.
