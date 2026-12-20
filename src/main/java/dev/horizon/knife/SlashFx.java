@@ -140,7 +140,7 @@ public final class SlashFx {
     /** Draws the trail ribbon and the sparks. Called inside the deferred draw, in the same frame as update(). */
     public void render(VertexConsumer consumer, Matrix4f position, long now, float opacity, boolean trail, boolean particles) {
         if (trail) this.renderTrail(consumer, position, now, opacity);
-        if (particles) this.renderParticles(consumer, position, opacity);
+        if (particles) this.renderParticles(consumer, position, 1.0f);
     }
 
     private void renderTrail(VertexConsumer consumer, Matrix4f pos, long now, float opacity) {
