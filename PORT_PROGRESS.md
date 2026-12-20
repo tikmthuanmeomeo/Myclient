@@ -37,3 +37,9 @@ CI build OK; visual result (orientation, size) NOT verified in game. Inspect key
 UI polish: Draw.rounded/pill/roundedGradientH, animated switches (module row, setting switches, color page toggles),
 Notifications toasts (Module.toggleListener, Theme.notifications persisted in Config), TargetHud redesign (fade/slide in,
 rounded card, gradient health bar with trailing ghost, durability bars, distance chip). CI OK, not seen in game.
+
+CS Knife slash v2: SlashMotion (Hermite keyframes, 3 variants: diagonal, horizontal, overhead finisher; combo cycles
+diag, mirrored diag, horizontal, finisher; impact shake), SlashFx (3-layer cyan ribbon from a time-based edge history with
+Catmull-Rom smoothing, pooled sparks, impact burst, age-based fade-out so it outlives the swing), KnifeMesh (faces bucketed
+by direction with camera-facing culling, colours baked per palette), blade tinted cyan during the strike.
+CI OK, not seen in game.
