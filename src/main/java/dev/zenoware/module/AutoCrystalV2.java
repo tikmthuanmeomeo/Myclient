@@ -465,7 +465,8 @@ CrystalDriver {
 
     /** With a silent swap the client still predicts with the old item, so any non-failing result counts as sent. */
     private boolean accepted(ActionResult result, boolean swapped) {
-        return result.isAccepted() || (this.forceAccept && result != ActionResult.FAIL) || (swapped && this.silentSwapped && result != ActionResult.FAIL);
+        // sequential place: the client still sees the old crystal and predicts FAIL, but the packet is always sent
+        return result.isAccepted() || this.forceAccept || (swapped && this.silentSwapped && result != ActionResult.FAIL);
     }
 
     // ===== render =====
