@@ -53,3 +53,11 @@ Render via gizmos (fill/outline/damage/fade) from WorldRendererBlockOverlayMixin
 let the shared hooks (InteractionCoordinator, ViewController, LivingEntityMixin, ClientPlayNetworkHandlerMixin) use whichever
 crystal module is on; enabling one disables the other. Not ported: wall range, Sequential/Instant/Await, DamageSync, Multipoint.
 CI OK, not seen in game.
+
+AutoCrystal V2 speed fix (user: place/break much slower than Zio). Root cause found by reading the engine: it serializes everything
+(InteractionCoordinator allows one action per tick, CrystalTimingTracker.canPlace needs no pending place AND no pending break,
+baseHit rejects a base while the old crystal entity still exists, spawn/removal only noticed on the next tick) so a cycle costs about
+two round trips plus ticks. Zio avoids this with Instant (attack in the spawn packet handler) and Sequential (place again right after
+the attack). Added both: onEntitySpawn hook (ClientPlayNetworkHandlerMixin method_11112 TAIL -> CrystalDriver.onEntitySpawn) and
+sequentialPlace() called from the attack completion callback and from instantBreak. Settings Instant and Sequential (default on).
+CI OK, not seen in game.
