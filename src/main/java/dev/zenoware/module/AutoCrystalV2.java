@@ -1,5 +1,7 @@
 package dev.zenoware.module;
 
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
 import dev.zenoware.Zenoware;
 import net.minecraft.block.Blocks;
 import net.minecraft.client.render.Camera;
@@ -202,6 +204,7 @@ CrystalDriver {
     private final NumberSetting zPlaceMin = this.hidden(new NumberSetting("Place Min Damage", "Minimum damage to the target for a placement", 6.0, 0.1, 20.1, 0.1));
     private final NumberSetting zPlaceMaxSelf = this.hidden(new NumberSetting("Place Max Self Damage", "Maximum damage to you for a placement", 12.0, 0.0, 20.0, 0.5));
     private final NumberSetting zDamageRatio = this.hidden(new NumberSetting("Damage Ratio", "Minimum target damage divided by self damage", 1.0, 0.5, 2.0, 0.1));
+    private final BooleanSetting zSequential = this.hidden(new BooleanSetting("Sequential", "Place the next crystal in the same tick as the attack instead of waiting for the old one to disappear", true));
     private final BooleanSetting zBreak = this.hidden(new BooleanSetting("Break", "Attack crystals that damage a target", true));
     private final NumberSetting zBreakDelay = this.hidden(new NumberSetting("Break Delay", "Milliseconds between attacks", 0.0, 0.0, 1000.0, 5.0));
     private final NumberSetting zBreakRange = this.hidden(new NumberSetting("Break Range", "Attack reach, capped by native entity reach", 6.0, 0.0, 6.0, 0.5));
@@ -209,6 +212,7 @@ CrystalDriver {
     private final NumberSetting zBreakMaxSelf = this.hidden(new NumberSetting("Break Max Self Damage", "Maximum damage to you for an attack", 8.0, 0.0, 20.0, 0.5));
     private final BooleanSetting zAntiSuicide = this.hidden(new BooleanSetting("Anti Suicide", "Never act when the crystal would kill you (unless a totem saves you and it kills the target)", true));
     private final NumberSetting zTicksExisted = this.hidden(new NumberSetting("Ticks Existed", "Only attack crystals at least this many ticks old", 2.0, 0.0, 40.0, 1.0));
+    private final BooleanSetting zInstant = this.hidden(new BooleanSetting("Instant", "Attack a crystal the moment the server spawns it, without waiting for the next tick", true));
     private final BooleanSetting zBasePlace = this.hidden(new BooleanSetting("Base Place", "Place an obsidian base first when no base qualifies", false));
     private final NumberSetting zBasePlaceDelay = this.hidden(new NumberSetting("Base Place Delay", "Milliseconds before the crystal goes on the new base", 500.0, 0.0, 1000.0, 10.0));
     private final BooleanSetting zFacePlace = this.hidden(new BooleanSetting("Face Place", "Lower the damage needed when the target is weak", false));
@@ -236,6 +240,7 @@ CrystalDriver {
     private double renderDamage;
     private double plannedDamage;
     private boolean silentSwapped;
+    private boolean forceAccept;
 
     private <T extends Setting<?>> T hidden(T setting) {
         return setting;
@@ -244,8 +249,8 @@ CrystalDriver {
     private void registerSettings() {
         for (Setting<?> s : List.<Setting<?>>of(
             this.rotation, this.turnSpeed, this.aimHold,
-            this.zPlace, this.zPlaceDelay, this.zPlaceRange, this.zPlaceMin, this.zPlaceMaxSelf, this.zDamageRatio,
-            this.zBreak, this.zBreakDelay, this.zBreakRange, this.zBreakMin, this.zBreakMaxSelf, this.zAntiSuicide, this.zTicksExisted,
+            this.zPlace, this.zSequential, this.zPlaceDelay, this.zPlaceRange, this.zPlaceMin, this.zPlaceMaxSelf, this.zDamageRatio,
+            this.zBreak, this.zInstant, this.zBreakDelay, this.zBreakRange, this.zBreakMin, this.zBreakMaxSelf, this.zAntiSuicide, this.zTicksExisted,
             this.zBasePlace, this.zBasePlaceDelay,
             this.zFacePlace, this.zFacePlaceHealth, this.zFacePlaceArmor, this.zShieldBreaker,
             this.zPauseMining, this.zPauseEating, this.zPauseMending,
@@ -254,6 +259,8 @@ CrystalDriver {
             this.zRender, this.zFillOpacity, this.zLineWidth, this.zRenderDamage, this.zFade, this.zFadeTime)) {
             this.addSetting(s);
         }
+        this.zSequential.visibleWhen(() -> this.zPlace.getValue() && this.zBreak.getValue());
+        this.zInstant.visibleWhen(this.zBreak::getValue);
         this.zPlaceDelay.visibleWhen(this.zPlace::getValue);
         this.zPlaceRange.visibleWhen(this.zPlace::getValue);
         this.zPlaceMin.visibleWhen(this.zPlace::getValue);
@@ -378,6 +385,61 @@ CrystalDriver {
         return false;
     }
 
+    // ===== speed: instant break on spawn + sequential place (what makes the Zio cycle fast) =====
+    private List<LivingEntity> collectTargets() {
+        ArrayList<LivingEntity> list = new ArrayList<>();
+        for (Entity entity : AutoCrystalV2.mc.world.getEntities()) {
+            if (entity instanceof LivingEntity living && this.isValidTarget(living)) list.add(living);
+        }
+        list.sort(Comparator.comparingDouble(e -> AutoCrystalV2.mc.player.squaredDistanceTo(e)));
+        return list.size() > 8 ? new ArrayList<>(list.subList(0, 8)) : list;
+    }
+
+    private boolean ready() {
+        return this.isEnabled() && this.isRuntimeActive() && this.isInGame() && AutoCrystalV2.mc.player != null && AutoCrystalV2.mc.world != null
+            && AutoCrystalV2.mc.interactionManager != null && InteractionCoordinator.mayAct(this) && this.canAct();
+    }
+
+    /** Right after an attack: put the next crystal on the same base without waiting for the old one to be removed. */
+    private void sequentialPlace(BlockPos base) {
+        if (base == null || !this.zSequential.getValue() || !this.zPlace.getValue() || !this.ready() || this.crystalSlot() == -1) return;
+        ClientWorld world = AutoCrystalV2.mc.world;
+        BlockState state = world.getBlockState(base);
+        if (!(state.isOf(Blocks.OBSIDIAN) || state.isOf(Blocks.BEDROCK)) || !world.isAir(base.up())) return;
+        for (Entity entity : world.getOtherEntities(null, new Box(base.up()).stretch(0.0, 1.0, 0.0))) {
+            if (!(entity instanceof EndCrystalEntity)) return;
+        }
+        double reach = this.reach();
+        if (AutoCrystalV2.mc.player.getEyePos().squaredDistanceTo(Vec3d.ofCenter((Vec3i) base)) > (reach + 1.0) * (reach + 1.0)) return;
+        if (this.evaluateAt(Vec3d.ofBottomCenter((Vec3i) base.up()), this.collectTargets(), null, base, true, false) == null) return;
+        this.placeCrystal(base, true);
+    }
+
+    @Override
+    public void onEntitySpawn(EntitySpawnS2CPacket packet) {
+        if (packet.getEntityType() != EntityType.END_CRYSTAL || !this.zInstant.getValue() || !this.zBreak.getValue()) return;
+        MinecraftClient client = AutoCrystalV2.mc;
+        if (client.world == null || client.player == null) return;
+        Entity entity = client.world.getEntityById(packet.getEntityId());
+        if (entity instanceof EndCrystalEntity crystal && this.ready()) {
+            this.instantBreak(crystal);
+        }
+    }
+
+    /** Attacks a fresh crystal immediately if the damage rules still like it and we already look at it. */
+    private void instantBreak(EndCrystalEntity crystal) {
+        if (this.hasWeakness()) return;
+        long time = AutoCrystalV2.mc.world.getTime();
+        if (!this.crystalTimingTracker.canBreak(time, crystal.getId())) return;
+        if (InteractionCoordinator.distanceTo(crystal) > this.breakReach() || !InteractionCoordinator.isTurnOf((Entity) crystal, this.breakReach())) return;
+        if (this.evaluate(crystal.getEntityPos(), this.collectTargets()) == null) return;
+        AutoCrystalV2.mc.interactionManager.attackEntity(AutoCrystalV2.mc.player, (Entity) crystal);
+        AutoCrystalV2.mc.player.swingHand(Hand.MAIN_HAND);
+        this.crystalTimingTracker.recordBreakWithDelay(time, crystal.getId(), ((Double) this.y.getValue()).intValue(), ((Double) this.responseTimeout.getValue()).intValue());
+        this.text3 = "Instant break";
+        this.sequentialPlace(crystal.getBlockPos().down());
+    }
+
     // ===== swap: Normal = client swap and restore, Silent = server slot packets only =====
     private boolean silent() {
         return this.zAutoSwap.is("Silent");
@@ -403,7 +465,7 @@ CrystalDriver {
 
     /** With a silent swap the client still predicts with the old item, so any non-failing result counts as sent. */
     private boolean accepted(ActionResult result, boolean swapped) {
-        return result.isAccepted() || (swapped && this.silentSwapped && result != ActionResult.FAIL);
+        return result.isAccepted() || (this.forceAccept && result != ActionResult.FAIL) || (swapped && this.silentSwapped && result != ActionResult.FAIL);
     }
 
     // ===== render =====
@@ -1016,6 +1078,7 @@ CrystalDriver {
                 this.crystalTimingTracker.recordBreakWithDelay(AutoCrystalV2.mc.world.getTime(), snapshot26.crystal().getId(), ((Double)this.y.getValue()).intValue(), ((Double)this.responseTimeout.getValue()).intValue());
                 this.blockPos = pos16;
                 this.text3 = "Waiting for crystal removal";
+                this.sequentialPlace(pos16);
                 this.cancel();
             }, arg5 -> {
                 if (this.isReady(snapshot26)) {
@@ -1114,9 +1177,14 @@ CrystalDriver {
      * WARNING - Removed try catching itself - possible behaviour change.
      */
     private void placeCrystal(BlockPos pos18) {
+        this.placeCrystal(pos18, false);
+    }
+
+    private void placeCrystal(BlockPos pos18, boolean sequential) {
         BlockHitResult blockHitResult10 = InteractionCoordinator.rayHitBlock(pos18, this.reach());
         int i14 = this.crystalSlot();
-        if (blockHitResult10 != null && i14 != -1 && this.baseHit(pos18, blockHitResult10.getPos()) != null) {
+        if (blockHitResult10 != null && i14 != -1 && (sequential || this.baseHit(pos18, blockHitResult10.getPos()) != null)) {
+            this.forceAccept = sequential;
             int i15 = AutoCrystalV2.mc.player.getInventory().getSelectedSlot();
             boolean i16 = i14 >= 0 && i14 != i15;
             try {
@@ -1138,6 +1206,7 @@ CrystalDriver {
                 this.cancel();
             }
             finally {
+                this.forceAccept = false;
                 if (i16) {
                     this.swapBackTo(i15);
                 }
