@@ -487,7 +487,7 @@ CrystalDriver {
      */
     private ActionResult interact(Hand hand, BlockHitResult hit) {
         ClientWorld world = AutoCrystalV2.mc.world;
-        try (PendingUpdateManager manager = world.getPendingUpdateManager().incrementSequence()) {
+        try (PendingUpdateManager manager = ((dev.horizon.mixin.ClientWorldAccessor) world).horizon$pendingUpdateManager().incrementSequence()) {
             AutoCrystalV2.mc.getNetworkHandler().sendPacket(new PlayerInteractBlockC2SPacket(hand, hit, manager.getSequence()));
         }
         return ActionResult.SUCCESS;
