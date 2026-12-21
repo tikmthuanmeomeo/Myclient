@@ -247,6 +247,7 @@ CrystalDriver {
     private boolean placedOk;
     private BlockPos commitBase;
     private long commitTick;
+    private Vec3d commitAim;
 
     private <T extends Setting<?>> T hidden(T setting) {
         return setting;
@@ -453,7 +454,7 @@ CrystalDriver {
         this.text3 = "Instant break";
         BlockPos base = crystal.getBlockPos().down();
         this.commit(base);
-        if (!this.sequentialPlace(base)) {
+        if (!this.sequentialPlace(base) && this.zSequential.getValue()) {
             this.clearCommit();
         }
     }
@@ -499,12 +500,23 @@ CrystalDriver {
     }
 
     private void commit(BlockPos base) {
+        this.commit(base, null);
+    }
+
+    private void commit(BlockPos base, Vec3d aim) {
+        boolean sameBase = this.commitBase != null && this.commitBase.equals(base);
+        if (aim != null) {
+            this.commitAim = aim;
+        } else if (!sameBase || this.commitAim == null) {
+            this.commitAim = Vec3d.ofBottomCenter((Vec3i) base.up());
+        }
         this.commitBase = base.toImmutable();
         this.commitTick = AutoCrystalV2.mc.world.getTime();
     }
 
     private void clearCommit() {
         this.commitBase = null;
+        this.commitAim = null;
     }
 
     /** The base is remembered for a while so the module does not hop between equal obsidian blocks. */
@@ -513,13 +525,7 @@ CrystalDriver {
     }
 
     private Vec3d holdPoint() {
-        for (Entity entity : AutoCrystalV2.mc.world.getOtherEntities(null, AutoCrystalV2.crystalBox(this.commitBase))) {
-            if (entity instanceof EndCrystalEntity crystal) {
-                Optional<Vec3d> point = this.breakPoint(crystal, null);
-                if (point.isPresent()) return point.get();
-            }
-        }
-        return AutoCrystalV2.crystalBox(this.commitBase).getCenter();
+        return this.commitAim != null ? this.commitAim : Vec3d.ofBottomCenter((Vec3i) this.commitBase.up());
     }
 
     /** Without this the head returned to the camera right after a placement, so the crystal was never aimed at when it spawned. */
@@ -898,6 +904,10 @@ CrystalDriver {
                                     }
                                 }
                             }
+                            if (endCrystalEntity3 != null && this.commitBase != null && this.commitAim != null
+                                && endCrystalEntity3.getBlockPos().down().equals(this.commitBase)) {
+                                vec8 = this.commitAim;
+                            }
                             if (endCrystalEntity3 != null) {
                                 this.snapshot2 = new Snapshot2(null, endCrystalEntity3, snapshot6.target(), l3, vec8, null);
                                 this.executePlan(this.snapshot2, l3);
@@ -1190,7 +1200,7 @@ CrystalDriver {
                 this.blockPos = pos16;
                 this.text3 = "Waiting for crystal removal";
                 this.commit(pos16);
-                if (!this.sequentialPlace(pos16)) {
+                if (!this.sequentialPlace(pos16) && this.zSequential.getValue()) {
                     this.clearCommit();
                 }
                 this.cancel();
@@ -1227,7 +1237,7 @@ CrystalDriver {
                     this.crystalTimingTracker.delayPlace(l7, ((Double)this.obsidianDelay.getValue()).intValue());
                     this.longValue = l7 + (long)((Double)this.responseTimeout.getValue()).intValue();
                     this.text3 = "Placed obsidian; crystal next";
-                    this.commit(snapshot27.base());
+                    this.commit(snapshot27.base(), Vec3d.ofBottomCenter((Vec3i) snapshot27.base().up()));
                     ClientLog.debug("AutoCrystal", "Obsidian base at {} for {} ({} mode)", snapshot27.base().toShortString(), snapshot27.victim().getName().getString(), this.obsidianMode.getValue());
                 } else {
                     this.crystalTimingTracker.delayPlace(l7, ((Double)this.placeDelay.getValue()).intValue());
@@ -1314,7 +1324,7 @@ CrystalDriver {
                     AutoCrystalV2.mc.player.swingHand(hand3);
                     this.blockPos = pos18;
                     this.markRender(pos18);
-                    this.commit(pos18);
+                    this.commit(pos18, blockHitResult10.getPos());
                     this.placedOk = true;
                     this.longValue = 0L;
                     this.text3 = "Waiting for crystal spawn";
