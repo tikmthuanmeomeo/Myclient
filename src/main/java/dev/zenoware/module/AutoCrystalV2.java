@@ -906,7 +906,10 @@ CrystalDriver {
                             }
                             if (endCrystalEntity3 != null && this.commitBase != null && this.commitAim != null
                                 && endCrystalEntity3.getBlockPos().down().equals(this.commitBase)) {
-                                vec8 = this.commitAim;
+                                Optional<Vec3d> shared = this.breakPoint(endCrystalEntity3, this.commitAim);
+                                if (shared.isPresent()) {
+                                    vec8 = shared.get();
+                                }
                             }
                             if (endCrystalEntity3 != null) {
                                 this.snapshot2 = new Snapshot2(null, endCrystalEntity3, snapshot6.target(), l3, vec8, null);
