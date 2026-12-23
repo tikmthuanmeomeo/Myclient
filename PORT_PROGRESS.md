@@ -61,3 +61,14 @@ two round trips plus ticks. Zio avoids this with Instant (attack in the spawn pa
 the attack). Added both: onEntitySpawn hook (ClientPlayNetworkHandlerMixin method_11112 TAIL -> CrystalDriver.onEntitySpawn) and
 sequentialPlace() called from the attack completion callback and from instantBreak. Settings Instant and Sequential (default on).
 CI OK, not seen in game.
+
+AutoCrystal V2 round 3 (user bugs: head turns away after placing, ghost obsidian, still slow at delay 0). Fixes in AutoCrystalV2.java:
+- Aim hold: commitBase/commitAim remember the base and the placement point; tick() keeps rotating there (holdAim) while no plan is active,
+  the break plan reuses that point, so one rotation serves attack + re-place. Cleared when sequential re-place is impossible.
+- Hysteresis: placement scan keeps commitBase unless another base adds Switch Margin damage (or becomes lethal); committed crystal is
+  preferred when breaking.
+- Ghost blocks: placement packets are sent without client prediction (interact(): PendingUpdateManager via ClientWorldAccessor), slot
+  swaps always send UpdateSelectedSlot. Cause was Silent swap with a block in hand: client predicted obsidian on top of the base.
+- Delays: unused ms delay settings (only ticks count), Ticks Existed default 0, Response Timeout now follows ping (3..10 ticks),
+  coordinator allows one action per tick (bypassed by Instant/Sequential), canPlace waits for pending place AND pending break.
+CI OK, not seen in game.
