@@ -19,7 +19,9 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.entity.player.PlayerModelPart;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
 
@@ -43,6 +45,7 @@ public final class CsKnife extends Module {
     private final BooleanSetting trail = addSetting(new BooleanSetting("Slash Trail", "Glowing cyan trail along the blade while slashing", true));
     private final NumberSetting trailOpacity = addSetting(new NumberSetting("Trail Opacity", "How strong the glow is, in percent", 70, 10, 100, 5));
     private final BooleanSetting particles = addSetting(new BooleanSetting("Slash Particles", "Cyan sparks that fly off the blade", true));
+    private final BooleanSetting showArm = addSetting(new BooleanSetting("Show Arm", "Draw your arm holding the knife", true));
     private final NumberSetting inspectKey = addSetting(new NumberSetting("Inspect Key", "GLFW key code that plays the inspect animation (89 = Y, 85 = U, 73 = I)", 89, 32, 348, 1));
 
     private boolean wasDown;
@@ -74,7 +77,7 @@ public final class CsKnife extends Module {
     private KnifeStyle style;
 
     public CsKnife() {
-        super("CS Knife", "Holds a Counter-Strike style knife (simplified: no arm, no texture, flat colours)", Category.VISUAL, -1);
+        super("CS Knife", "Holds a Counter-Strike style knife (simplified: no texture, flat colours)", Category.VISUAL, -1);
         this.trailOpacity.visibleWhen(() -> this.trail.getValue());
     }
 
@@ -189,7 +192,7 @@ public final class CsKnife extends Module {
     }
 
     /** Draws the knife in the main-hand slot: deploy flip, combo slashes with glow, trail and sparks, inspect. */
-    public void render(float swing, float equip, MatrixStack matrices, OrderedRenderCommandQueue queue) {
+    public void render(float swing, float equip, MatrixStack matrices, OrderedRenderCommandQueue queue, int light) {
         KnifeStyle style = this.style();
         if (style == null) return;
         long now = System.nanoTime();
@@ -252,6 +255,9 @@ public final class CsKnife extends Module {
             } finally {
                 matrices.pop();
             }
+            if (this.showArm.getValue()) {
+                this.renderArm(style, swinging, matrices, queue, light);
+            }
             if ((wantTrail || wantParticles) && this.fx.active(now)) {
                 final float opacity = this.trailOpacity.getValue().floatValue() / 100.0f;
                 final SlashFx effects = this.fx;
@@ -264,6 +270,32 @@ public final class CsKnife extends Module {
                     }
                 });
             }
+        } finally {
+            matrices.pop();
+        }
+    }
+
+    /** The player's own arm (skin and sleeve), placed so that the fist sits on the grip of the knife. */
+    private void renderArm(KnifeStyle style, boolean swinging, MatrixStack matrices, OrderedRenderCommandQueue queue, int light) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player == null || mc.player.isInvisible()) return;
+        Vector3f hand = this.modelM.transformPosition(style.gripX, style.gripY, 0.5f, new Vector3f());
+        // elbow to fist: up, to the left and away from the camera, like the vanilla first person arm
+        Vector3f direction = new Vector3f(-0.38f, 0.52f, -0.76f).normalize();
+        if (swinging) {
+            // the arm follows part of the knife's rotation so the wrist, not the whole arm, does the flourish
+            Quaternionf follow = new Quaternionf().slerp(this.animM.getNormalizedRotation(new Quaternionf()), 0.35f);
+            follow.transform(direction);
+        }
+        matrices.push();
+        try {
+            matrices.translate(hand.x, hand.y, hand.z);
+            matrices.multiply(new Quaternionf().rotationTo(0.0f, 1.0f, 0.0f, direction.x, direction.y, direction.z));
+            matrices.scale(0.85f, 0.85f, 0.85f);
+            // the right arm model ends (the fist) at about (-0.43, 0.68, 0) from the model origin
+            matrices.translate(0.43f, -0.68f, 0.0f);
+            mc.getEntityRenderDispatcher().getPlayerRenderer(mc.player).renderRightArm(matrices, queue, light,
+                mc.player.getSkin().body().texturePath(), mc.player.isModelPartVisible(PlayerModelPart.RIGHT_SLEEVE));
         } finally {
             matrices.pop();
         }

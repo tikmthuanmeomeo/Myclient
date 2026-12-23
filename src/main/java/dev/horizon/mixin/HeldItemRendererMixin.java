@@ -19,7 +19,7 @@ public abstract class HeldItemRendererMixin {
         CsKnife module = CsKnife.active;
         if (module == null || hand != Hand.MAIN_HAND || !module.accepts(player, stack)) return;
         try {
-            module.render(swingProgress, equipProgress, matrices, queue);
+            module.render(swingProgress, equipProgress, matrices, queue, light);
             ci.cancel();
         } catch (Throwable t) {
             CsKnife.fail(t);
