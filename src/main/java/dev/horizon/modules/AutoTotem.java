@@ -25,11 +25,6 @@ public final class AutoTotem extends Module {
     }
 
     /** True for each of the 3 ticks after a swap; the player tick hook blanks movement and jumping while it is true. */
-    /** True while AutoTotem is in the middle of a swap, so other modules should not touch the hotbar. */
-    public static boolean isActive() {
-        return lockTicks > 0;
-    }
-
     public static boolean consumeLock() {
         if (lockTicks <= 0) return false;
         lockTicks--;

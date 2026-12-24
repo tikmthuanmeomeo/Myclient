@@ -72,3 +72,5 @@ AutoCrystal V2 round 3 (user bugs: head turns away after placing, ghost obsidian
 - Delays: unused ms delay settings (only ticks count), Ticks Existed default 0, Response Timeout now follows ping (3..10 ticks),
   coordinator allows one action per tick (bypassed by Instant/Sequential), canPlace waits for pending place AND pending break.
 CI OK, not seen in game.
+
+Removed Kill Aura and AutoCrystal V2 at the user's request (and the code that only served them).

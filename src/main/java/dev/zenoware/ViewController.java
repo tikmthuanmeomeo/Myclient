@@ -3,7 +3,6 @@ package dev.zenoware;
 import dev.zenoware.ClientLog;
 import dev.zenoware.module.AutoAnchor;
 import dev.zenoware.module.AutoCrystal;
-import dev.zenoware.module.CrystalDriver;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.MathHelper;
@@ -110,7 +109,7 @@ public final class ViewController {
             }
         }
         if (ViewController.LEASE.owner == Owner.AUTOCRYSTAL) {
-            CrystalDriver autoCrystal = AutoCrystal.driver();
+            AutoCrystal autoCrystal = AutoCrystal.getAutoCrystal();
             if (!ViewController.isLeaseValid() || autoCrystal == null || !autoCrystal.isRendering()) {
                 ViewController.tick(Owner.AUTOCRYSTAL);
             }

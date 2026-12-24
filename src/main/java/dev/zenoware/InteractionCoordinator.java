@@ -9,7 +9,6 @@ import dev.zenoware.RayBoxMath;
 import dev.zenoware.ViewController;
 import dev.zenoware.module.AnchorTap;
 import dev.zenoware.module.AutoCrystal;
-import dev.zenoware.module.CrystalDriver;
 import dev.zenoware.module.Criticals;
 import dev.zenoware.module.Module;
 import dev.zenoware.module.RodSwap;
@@ -340,7 +339,7 @@ public final class InteractionCoordinator {
         return switch (text2) {
             case "Aura" -> 4;
             case "AutoCart" -> 5;
-            case "AutoCrystal", "AutoCrystal V2" -> 6;
+            case "AutoCrystal" -> 6;
             case "Auto MLG" -> 7;
             case "Auto Pearl Catch" -> 8;
             case "Wind Charge Hop" -> 8;
@@ -364,9 +363,9 @@ public final class InteractionCoordinator {
     public static void tick() {
         InteractionCoordinator.syncTick();
         if (InteractionCoordinator.canAct()) {
-            CrystalDriver crystalDriver = AutoCrystal.driver();
-            if (crystalDriver != null) {
-                crystalDriver.tick();
+            AutoCrystal autoCrystal = AutoCrystal.getAutoCrystal();
+            if (autoCrystal != null) {
+                autoCrystal.tick();
             }
             BlockPlacementController.tick();
         }

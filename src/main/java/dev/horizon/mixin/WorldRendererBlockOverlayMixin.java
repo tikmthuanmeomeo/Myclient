@@ -2,7 +2,6 @@ package dev.horizon.mixin;
 
 import dev.horizon.modules.BlockOverlay;
 import dev.zenoware.Zenoware;
-import dev.zenoware.module.AutoCrystalV2;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.world.debug.gizmo.GizmoDrawing;
@@ -22,36 +21,18 @@ public abstract class WorldRendererBlockOverlayMixin {
         return module != null && module.isRuntimeActive() ? module : null;
     }
 
-    private static boolean horizon$crystalFailed;
-
     /** Draw inside the client's gizmo scope so the lines and faces end up in this frame's gizmo collector. */
     @Inject(method = "method_22710", at = @At("HEAD"))
     private void horizon$blockOverlay(CallbackInfo ci) {
-        BlockOverlay module = horizon$overlayFailed ? null : horizon$overlay();
-        AutoCrystalV2 crystal = horizon$crystalFailed ? null : AutoCrystalV2.active();
-        if (module == null && crystal == null) return;
+        if (horizon$overlayFailed) return;
+        BlockOverlay module = horizon$overlay();
+        if (module == null) return;
         MinecraftClient mc = MinecraftClient.getInstance();
         try (GizmoDrawing.CollectorScope scope = mc.newGizmoScope()) {
-            if (module != null) {
-                try {
-                    module.renderWorld(mc.gameRenderer.getCamera());
-                } catch (Throwable t) {
-                    horizon$overlayFailed = true;
-                    System.err.println("[Horizon] BlockOverlay disabled after an error: " + t);
-                }
-            }
-            if (crystal != null) {
-                try {
-                    crystal.renderWorld(mc.gameRenderer.getCamera());
-                } catch (Throwable t) {
-                    horizon$crystalFailed = true;
-                    System.err.println("[Horizon] AutoCrystal V2 render disabled after an error: " + t);
-                }
-            }
+            module.renderWorld(mc.gameRenderer.getCamera());
         } catch (Throwable t) {
             horizon$overlayFailed = true;
-            horizon$crystalFailed = true;
-            System.err.println("[Horizon] World overlays disabled after an error: " + t);
+            System.err.println("[Horizon] BlockOverlay disabled after an error: " + t);
         }
     }
 
