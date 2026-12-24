@@ -6,6 +6,7 @@ import dev.horizon.modules.BlockOverlay;
 import dev.horizon.modules.CsKnife;
 import dev.horizon.modules.CustomFov;
 import dev.horizon.modules.FakePlayer;
+import dev.horizon.modules.KillAura;
 import dev.horizon.modules.Fullbright;
 import dev.horizon.modules.AutoKit;
 import dev.horizon.modules.AutoTotem;
@@ -64,7 +65,7 @@ public class Horizon implements ClientModInitializer {
         moduleList = new ModuleList();
         targetHud = new TargetHud();
         mm.register(new AutoCrystal(), new AutoAnchor(), new AutoKit(), new AutoTotem(), new MCFriend(),
-            moduleList, targetHud, new Fullbright(), new BaseFinder(), new FakePlayer(), new CustomFov(), new BlockOverlay(), new CsKnife());
+            moduleList, targetHud, new Fullbright(), new BaseFinder(), new FakePlayer(), new CustomFov(), new BlockOverlay(), new CsKnife(), new KillAura());
         Config.load();
         if (!moduleList.isEnabled() && !java.nio.file.Files.exists(
                 net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("horizon.properties"))) {

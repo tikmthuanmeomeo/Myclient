@@ -1,0 +1,178 @@
+package dev.horizon.modules;
+
+import dev.zenoware.ViewController;
+import dev.zenoware.Zenoware;
+import dev.zenoware.module.BooleanSetting;
+import dev.zenoware.module.Category;
+import dev.zenoware.module.MCFriend;
+import dev.zenoware.module.ModeSetting;
+import dev.zenoware.module.Module;
+import dev.zenoware.module.NumberSetting;
+import java.util.Random;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.Hand;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.RaycastContext;
+
+/** Kill aura: HvH (camera stays, head aims server side) or Visible (camera turns), 1.9 cooldown or 1.8 CPS hits. */
+public final class KillAura extends Module {
+    private static final String HVH = "HvH";
+    private static final String VISIBLE = "Visible";
+    private static final String COOLDOWN = "1.9";
+    private static final String CLICKS = "1.8";
+    private static final float VISIBLE_TURN = 45.0f;
+
+    private final ModeSetting rotation = addSetting(new ModeSetting("Rotation", "HvH: camera stays, only the head aims. Visible: your camera turns to the target", HVH, HVH, VISIBLE));
+    private final ModeSetting hitMode = addSetting(new ModeSetting("Hit Mode", "1.9 waits for full cooldown, 1.8 clicks at a random CPS", COOLDOWN, COOLDOWN, CLICKS));
+    private final NumberSetting minCps = addSetting(new NumberSetting("Min CPS", "Lowest clicks per second", 9.0, 1.0, 20.0, 1.0));
+    private final NumberSetting maxCps = addSetting(new NumberSetting("Max CPS", "Highest clicks per second", 13.0, 1.0, 20.0, 1.0));
+    private final NumberSetting attackRange = addSetting(new NumberSetting("Attack Range", "Reach for visible targets", 3.0, 1.0, 6.0, 0.1));
+    private final NumberSetting wallRange = addSetting(new NumberSetting("Wall Range", "Reach through walls, 0 turns it off", 0.0, 0.0, 6.0, 0.1));
+    private final BooleanSetting players = addSetting(new BooleanSetting("Players", "Attack players", true));
+    private final BooleanSetting mobs = addSetting(new BooleanSetting("Mobs", "Attack mobs", false));
+
+    private final Random random = new Random();
+    private long nextHit;
+    private boolean holdingView;
+
+    public KillAura() {
+        super("KillAura", "Attacks the nearest target", Category.COMBAT, -1);
+        this.minCps.visibleWhen(() -> this.hitMode.is(CLICKS));
+        this.maxCps.visibleWhen(() -> this.hitMode.is(CLICKS));
+    }
+
+    @Override
+    public void onEnable() {
+        this.nextHit = 0L;
+    }
+
+    @Override
+    public void onDisable() {
+        this.restoreView();
+    }
+
+    @Override
+    public void onTick() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        ClientPlayerEntity player = mc.player;
+        if (player == null || mc.world == null || mc.interactionManager == null) return;
+        if (mc.currentScreen != null || !player.isAlive() || player.isSpectator()) {
+            this.restoreView();
+            return;
+        }
+        LivingEntity target = this.findTarget(mc);
+        if (target == null) {
+            this.restoreView();
+            return;
+        }
+        boolean hvh = this.rotation.is(HVH);
+        if (hvh) {
+            ViewController.Owner owner = ViewController.getOwner();
+            // AutoCrystal / AutoAnchor are using the head right now
+            if (owner != ViewController.Owner.NONE && owner != ViewController.Owner.AURA) return;
+            ViewController.acquire(ViewController.Owner.AURA);
+            if (ViewController.getOwner() != ViewController.Owner.AURA) return;
+            this.holdingView = true;
+        } else {
+            this.restoreView();
+            if (ViewController.getOwner() != ViewController.Owner.NONE) return;
+        }
+        // attack with the rotation the server already has (set and sent last tick), then turn for the next one
+        if (!player.isUsingItem() && this.aimedAt(player, target)) {
+            this.tryAttack(mc, player, target);
+        }
+        turn(player, aimPoint(player.getEyePos(), target.getBoundingBox()), hvh ? 180.0f : VISIBLE_TURN);
+    }
+
+    /** Gives the head back: the yaw returns to where the camera looks and the old perspective comes back. */
+    private void restoreView() {
+        if (!this.holdingView) return;
+        if (ViewController.getOwner() == ViewController.Owner.AURA) {
+            ViewController.tick(ViewController.Owner.AURA);
+        }
+        this.holdingView = false;
+    }
+
+    private LivingEntity findTarget(MinecraftClient mc) {
+        Vec3d eye = mc.player.getEyePos();
+        MCFriend friends = Zenoware.getInstance().getModuleManager().get(MCFriend.class);
+        LivingEntity best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (Entity entity : mc.world.getEntities()) {
+            if (!(entity instanceof LivingEntity living) || entity == mc.player || !living.isAlive() || living.isSpectator()) continue;
+            if (living instanceof PlayerEntity) {
+                if (!this.players.getValue() || friends != null && friends.contains(living.getName().getString())) continue;
+            } else if (!(living instanceof MobEntity) || !this.mobs.getValue()) {
+                continue;
+            }
+            Box box = living.getBoundingBox();
+            double distance = eye.distanceTo(closest(eye, box));
+            if (distance >= bestDistance || distance > Math.max(this.attackRange.getValue(), this.wallRange.getValue())) continue;
+            boolean visible = clear(mc, eye, aimPoint(eye, box)) || clear(mc, eye, closest(eye, box));
+            double limit = visible ? this.attackRange.getValue() : this.wallRange.getValue();
+            if (limit <= 0.0 || distance > limit) continue;
+            best = living;
+            bestDistance = distance;
+        }
+        return best;
+    }
+
+    private static Vec3d closest(Vec3d from, Box box) {
+        return new Vec3d(MathHelper.clamp(from.x, box.minX, box.maxX), MathHelper.clamp(from.y, box.minY, box.maxY), MathHelper.clamp(from.z, box.minZ, box.maxZ));
+    }
+
+    /** Middle of the hitbox, at eye height when the box covers it. */
+    private static Vec3d aimPoint(Vec3d eye, Box box) {
+        double margin = (box.maxY - box.minY) * 0.1;
+        return new Vec3d((box.minX + box.maxX) * 0.5, MathHelper.clamp(eye.y, box.minY + margin, box.maxY - margin), (box.minZ + box.maxZ) * 0.5);
+    }
+
+    private static boolean clear(MinecraftClient mc, Vec3d from, Vec3d to) {
+        return mc.world.raycast(new RaycastContext(from, to, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, mc.player)).getType() == HitResult.Type.MISS;
+    }
+
+    private boolean aimedAt(ClientPlayerEntity player, LivingEntity target) {
+        Vec3d eye = player.getEyePos();
+        Box box = target.getBoundingBox().expand(0.1);
+        if (box.contains(eye)) return true;
+        double length = Math.max(this.attackRange.getValue(), this.wallRange.getValue()) + 2.0;
+        return box.raycast(eye, eye.add(player.getRotationVector().multiply(length))).isPresent();
+    }
+
+    private static void turn(ClientPlayerEntity player, Vec3d point, float maxStep) {
+        Vec3d delta = point.subtract(player.getEyePos());
+        float yaw = (float) Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90.0f;
+        float pitch = (float) -Math.toDegrees(Math.atan2(delta.y, Math.sqrt(delta.x * delta.x + delta.z * delta.z)));
+        float yawStep = MathHelper.clamp(MathHelper.wrapDegrees(yaw - player.getYaw()), -maxStep, maxStep);
+        float pitchStep = MathHelper.clamp(pitch - player.getPitch(), -maxStep, maxStep);
+        player.setYaw(player.getYaw() + yawStep);
+        player.setPitch(MathHelper.clamp(player.getPitch() + pitchStep, -90.0f, 90.0f));
+    }
+
+    private void tryAttack(MinecraftClient mc, ClientPlayerEntity player, LivingEntity target) {
+        long now = System.currentTimeMillis();
+        // client-only entities (FakePlayer, negative id) get a swing but no packet
+        boolean real = target.getId() >= 0;
+        if (this.hitMode.is(COOLDOWN)) {
+            if (player.getAttackCooldownProgress(0.5f) < 1.0f || !real && now < this.nextHit) return;
+            this.nextHit = now + 600L;
+        } else {
+            if (now < this.nextHit) return;
+            double low = Math.min(this.minCps.getValue(), this.maxCps.getValue());
+            double high = Math.max(this.minCps.getValue(), this.maxCps.getValue());
+            long interval = Math.round(1000.0 / (low + this.random.nextDouble() * (high - low)));
+            // keep the average CPS right although clicks can only happen on ticks
+            this.nextHit = (now - this.nextHit > 100L ? now : this.nextHit) + interval;
+        }
+        if (real) mc.interactionManager.attackEntity(player, target);
+        player.swingHand(Hand.MAIN_HAND);
+    }
+}
