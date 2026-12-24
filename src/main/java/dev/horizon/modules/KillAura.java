@@ -22,7 +22,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 
-/** Kill aura: HvH (camera stays, head aims server side) or Visible (camera turns), 1.9 cooldown or 1.8 CPS hits. */
+/** Kill aura: the camera stays and only the head aims; HvH or Visible movement, 1.9 cooldown or 1.8 CPS hits. */
 public final class KillAura extends Module {
     private static final String HVH = "HvH";
     private static final String VISIBLE = "Visible";
@@ -30,7 +30,7 @@ public final class KillAura extends Module {
     private static final String CLICKS = "1.8";
     private static final float VISIBLE_TURN = 45.0f;
 
-    private final ModeSetting rotation = addSetting(new ModeSetting("Rotation", "HvH: camera stays, only the head aims. Visible: your camera turns to the target", HVH, HVH, VISIBLE));
+    private final ModeSetting rotation = addSetting(new ModeSetting("Rotation", "Camera stays in both. HvH: movement follows the head. Visible: movement follows your camera", HVH, HVH, VISIBLE));
     private final ModeSetting hitMode = addSetting(new ModeSetting("Hit Mode", "1.9 waits for full cooldown, 1.8 clicks at a random CPS", COOLDOWN, COOLDOWN, CLICKS));
     private final NumberSetting minCps = addSetting(new NumberSetting("Min CPS", "Lowest clicks per second", 9.0, 1.0, 20.0, 1.0));
     private final NumberSetting maxCps = addSetting(new NumberSetting("Max CPS", "Highest clicks per second", 13.0, 1.0, 20.0, 1.0));
@@ -43,8 +43,16 @@ public final class KillAura extends Module {
     private long nextHit;
     private boolean holdingView;
 
+    private static KillAura instance;
+
+    /** True while the Visible mode holds the head: keys must then move relative to the camera, not to the target. */
+    public static boolean movesWithCamera() {
+        return instance != null && instance.holdingView && instance.isEnabled() && instance.rotation.is(VISIBLE);
+    }
+
     public KillAura() {
         super("KillAura", "Attacks the nearest target", Category.COMBAT, -1);
+        instance = this;
         this.minCps.visibleWhen(() -> this.hitMode.is(CLICKS));
         this.maxCps.visibleWhen(() -> this.hitMode.is(CLICKS));
     }
@@ -73,23 +81,18 @@ public final class KillAura extends Module {
             this.restoreView();
             return;
         }
-        boolean hvh = this.rotation.is(HVH);
-        if (hvh) {
-            ViewController.Owner owner = ViewController.getOwner();
-            // AutoCrystal / AutoAnchor are using the head right now
-            if (owner != ViewController.Owner.NONE && owner != ViewController.Owner.AURA) return;
-            ViewController.acquire(ViewController.Owner.AURA);
-            if (ViewController.getOwner() != ViewController.Owner.AURA) return;
-            this.holdingView = true;
-        } else {
-            this.restoreView();
-            if (ViewController.getOwner() != ViewController.Owner.NONE) return;
-        }
+        // both modes keep the camera where the player looks and turn only the head
+        ViewController.Owner owner = ViewController.getOwner();
+        // AutoCrystal / AutoAnchor are using the head right now
+        if (owner != ViewController.Owner.NONE && owner != ViewController.Owner.AURA) return;
+        ViewController.acquire(ViewController.Owner.AURA);
+        if (ViewController.getOwner() != ViewController.Owner.AURA) return;
+        this.holdingView = true;
         // attack with the rotation the server already has (set and sent last tick), then turn for the next one
         if (!player.isUsingItem() && this.aimedAt(player, target)) {
             this.tryAttack(mc, player, target);
         }
-        turn(player, aimPoint(player.getEyePos(), target.getBoundingBox()), hvh ? 180.0f : VISIBLE_TURN);
+        turn(player, aimPoint(player.getEyePos(), target.getBoundingBox()), this.rotation.is(HVH) ? 180.0f : VISIBLE_TURN);
     }
 
     /** Gives the head back: the yaw returns to where the camera looks and the old perspective comes back. */

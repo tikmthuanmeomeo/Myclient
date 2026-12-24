@@ -41,7 +41,8 @@ public final class MovementFix {
             return;
         }
         ViewController.Owner o = ViewController.getOwner();
-        if (o != ViewController.Owner.AUTOANCHOR && o != ViewController.Owner.AUTOCRYSTAL) return;
+        if (o != ViewController.Owner.AUTOANCHOR && o != ViewController.Owner.AUTOCRYSTAL
+            && !(o == ViewController.Owner.AURA && dev.horizon.modules.KillAura.movesWithCamera())) return;
         strafe(p);
     }
 
