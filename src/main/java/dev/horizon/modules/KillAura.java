@@ -35,7 +35,11 @@ public final class KillAura extends Module {
     private final ModeSetting hitMode = addSetting(new ModeSetting("Hit Mode", "1.9 waits for full cooldown, 1.8 clicks at a random CPS", COOLDOWN, COOLDOWN, CLICKS));
     private final NumberSetting minCps = addSetting(new NumberSetting("Min CPS", "Lowest clicks per second", 9.0, 1.0, 20.0, 1.0));
     private final NumberSetting maxCps = addSetting(new NumberSetting("Max CPS", "Highest clicks per second", 13.0, 1.0, 20.0, 1.0));
-    private final NumberSetting hvhTurn = addSetting(new NumberSetting("HvH Turn Speed", "Most degrees the head turns per tick in HvH, lower is safer against anticheat", 30.0, 5.0, 180.0, 5.0));
+    // defaults of CatLean's "Advanced" aura rotation: every tick a random speed between min and max
+    private final NumberSetting yawMin = addSetting(new NumberSetting("Yaw Speed Min", "HvH: slowest yaw turn, degrees per tick", 30.0, 1.0, 180.0, 1.0));
+    private final NumberSetting yawMax = addSetting(new NumberSetting("Yaw Speed Max", "HvH: fastest yaw turn, degrees per tick", 60.0, 1.0, 180.0, 1.0));
+    private final NumberSetting pitchMin = addSetting(new NumberSetting("Pitch Speed Min", "HvH: slowest pitch turn, degrees per tick", 10.0, 1.0, 180.0, 1.0));
+    private final NumberSetting pitchMax = addSetting(new NumberSetting("Pitch Speed Max", "HvH: fastest pitch turn, degrees per tick", 20.0, 1.0, 180.0, 1.0));
     private final BooleanSetting onlySword = addSetting(new BooleanSetting("Only Sword", "Only work while holding a sword", false));
     private final NumberSetting attackRange = addSetting(new NumberSetting("Attack Range", "Reach for visible targets", 3.0, 1.0, 6.0, 0.1));
     private final NumberSetting wallRange = addSetting(new NumberSetting("Wall Range", "Reach through walls, 0 turns it off", 0.0, 0.0, 6.0, 0.1));
@@ -58,7 +62,9 @@ public final class KillAura extends Module {
         instance = this;
         this.minCps.visibleWhen(() -> this.hitMode.is(CLICKS));
         this.maxCps.visibleWhen(() -> this.hitMode.is(CLICKS));
-        this.hvhTurn.visibleWhen(() -> this.rotation.is(HVH));
+        for (NumberSetting speed : new NumberSetting[]{this.yawMin, this.yawMax, this.pitchMin, this.pitchMax}) {
+            speed.visibleWhen(() -> this.rotation.is(HVH));
+        }
     }
 
     @Override
@@ -101,12 +107,25 @@ public final class KillAura extends Module {
             this.tryAttack(mc, player, target);
         }
         Box box = target.getBoundingBox();
-        if (!this.rotation.is(HVH)) {
-            turn(player, aimPoint(player.getEyePos(), box), VISIBLE_TURN);
-        } else if (!this.looksAt(player, box.expand(-0.05))) {
-            // HvH: leave the head alone while it still points into the hitbox, otherwise move it a little at a time
-            turn(player, aimPoint(player.getEyePos(), box), this.hvhTurn.getValue().floatValue());
+        if (this.rotation.is(HVH)) {
+            // Advanced: steer toward the centre of the hitbox at a random speed
+            turn(player, box.getCenter(), this.speed(this.yawMin, this.yawMax), this.speed(this.pitchMin, this.pitchMax));
+        } else {
+            turn(player, aimPoint(player.getEyePos(), box), VISIBLE_TURN, VISIBLE_TURN);
         }
+    }
+
+    private float speed(NumberSetting min, NumberSetting max) {
+        double low = Math.min(min.getValue(), max.getValue());
+        double high = Math.max(min.getValue(), max.getValue());
+        return (float) (low + this.random.nextDouble() * (high - low));
+    }
+
+    /** Rotation changes in whole mouse steps, the way a real mouse moves (anticheat checks this). */
+    private static float mouseStep(float delta) {
+        double f = MinecraftClient.getInstance().options.getMouseSensitivity().getValue() * 0.6 + 0.2;
+        double step = f * f * f * 1.2;
+        return (float) (Math.round(delta / step) * step);
     }
 
     /** Gives the head back: the yaw returns to where the camera looks and the old perspective comes back. */
@@ -128,13 +147,14 @@ public final class KillAura extends Module {
         boolean front = MinecraftClient.getInstance().options.getPerspective().isFrontView();
         float yaw = MathHelper.wrapDegrees(ViewController.yawOffset() - player.getYaw());
         float pitch = (front ? -ViewController.getY() : ViewController.getY()) - player.getPitch();
-        float step = this.hvhTurn.getValue().floatValue();
-        if (Math.abs(yaw) <= step && Math.abs(pitch) <= step) {
+        float step = this.speed(this.yawMin, this.yawMax);
+        float pitchStep = this.speed(this.pitchMin, this.pitchMax);
+        if (Math.abs(yaw) <= step && Math.abs(pitch) <= pitchStep) {
             this.restoreView();
             return;
         }
         player.setYaw(player.getYaw() + MathHelper.clamp(yaw, -step, step));
-        player.setPitch(MathHelper.clamp(player.getPitch() + MathHelper.clamp(pitch, -step, step), -90.0f, 90.0f));
+        player.setPitch(MathHelper.clamp(player.getPitch() + MathHelper.clamp(pitch, -pitchStep, pitchStep), -90.0f, 90.0f));
     }
 
     private LivingEntity findTarget(MinecraftClient mc) {
@@ -186,12 +206,12 @@ public final class KillAura extends Module {
         return box.raycast(eye, eye.add(player.getRotationVector().multiply(length))).isPresent();
     }
 
-    private static void turn(ClientPlayerEntity player, Vec3d point, float maxStep) {
+    private static void turn(ClientPlayerEntity player, Vec3d point, float maxYaw, float maxPitch) {
         Vec3d delta = point.subtract(player.getEyePos());
         float yaw = (float) Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90.0f;
         float pitch = (float) -Math.toDegrees(Math.atan2(delta.y, Math.sqrt(delta.x * delta.x + delta.z * delta.z)));
-        float yawStep = MathHelper.clamp(MathHelper.wrapDegrees(yaw - player.getYaw()), -maxStep, maxStep);
-        float pitchStep = MathHelper.clamp(pitch - player.getPitch(), -maxStep, maxStep);
+        float yawStep = mouseStep(MathHelper.clamp(MathHelper.wrapDegrees(yaw - player.getYaw()), -maxYaw, maxYaw));
+        float pitchStep = mouseStep(MathHelper.clamp(pitch - player.getPitch(), -maxPitch, maxPitch));
         player.setYaw(player.getYaw() + yawStep);
         player.setPitch(MathHelper.clamp(player.getPitch() + pitchStep, -90.0f, 90.0f));
     }
