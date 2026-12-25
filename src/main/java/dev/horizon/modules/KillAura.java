@@ -15,6 +15,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Box;
@@ -34,6 +35,8 @@ public final class KillAura extends Module {
     private final ModeSetting hitMode = addSetting(new ModeSetting("Hit Mode", "1.9 waits for full cooldown, 1.8 clicks at a random CPS", COOLDOWN, COOLDOWN, CLICKS));
     private final NumberSetting minCps = addSetting(new NumberSetting("Min CPS", "Lowest clicks per second", 9.0, 1.0, 20.0, 1.0));
     private final NumberSetting maxCps = addSetting(new NumberSetting("Max CPS", "Highest clicks per second", 13.0, 1.0, 20.0, 1.0));
+    private final NumberSetting hvhTurn = addSetting(new NumberSetting("HvH Turn Speed", "Most degrees the head turns per tick in HvH, lower is safer against anticheat", 30.0, 5.0, 180.0, 5.0));
+    private final BooleanSetting onlySword = addSetting(new BooleanSetting("Only Sword", "Only work while holding a sword", false));
     private final NumberSetting attackRange = addSetting(new NumberSetting("Attack Range", "Reach for visible targets", 3.0, 1.0, 6.0, 0.1));
     private final NumberSetting wallRange = addSetting(new NumberSetting("Wall Range", "Reach through walls, 0 turns it off", 0.0, 0.0, 6.0, 0.1));
     private final BooleanSetting players = addSetting(new BooleanSetting("Players", "Attack players", true));
@@ -55,6 +58,7 @@ public final class KillAura extends Module {
         instance = this;
         this.minCps.visibleWhen(() -> this.hitMode.is(CLICKS));
         this.maxCps.visibleWhen(() -> this.hitMode.is(CLICKS));
+        this.hvhTurn.visibleWhen(() -> this.rotation.is(HVH));
     }
 
     @Override
@@ -76,9 +80,13 @@ public final class KillAura extends Module {
             this.restoreView();
             return;
         }
+        if (this.onlySword.getValue() && !player.getMainHandStack().isIn(ItemTags.SWORDS)) {
+            this.releaseSmoothly(player);
+            return;
+        }
         LivingEntity target = this.findTarget(mc);
         if (target == null) {
-            this.restoreView();
+            this.releaseSmoothly(player);
             return;
         }
         // both modes keep the camera where the player looks and turn only the head
@@ -92,7 +100,13 @@ public final class KillAura extends Module {
         if (!player.isUsingItem() && this.aimedAt(player, target)) {
             this.tryAttack(mc, player, target);
         }
-        turn(player, aimPoint(player.getEyePos(), target.getBoundingBox()), this.rotation.is(HVH) ? 180.0f : VISIBLE_TURN);
+        Box box = target.getBoundingBox();
+        if (!this.rotation.is(HVH)) {
+            turn(player, aimPoint(player.getEyePos(), box), VISIBLE_TURN);
+        } else if (!this.looksAt(player, box.expand(-0.05))) {
+            // HvH: leave the head alone while it still points into the hitbox, otherwise move it a little at a time
+            turn(player, aimPoint(player.getEyePos(), box), this.hvhTurn.getValue().floatValue());
+        }
     }
 
     /** Gives the head back: the yaw returns to where the camera looks and the old perspective comes back. */
@@ -102,6 +116,25 @@ public final class KillAura extends Module {
             ViewController.tick(ViewController.Owner.AURA);
         }
         this.holdingView = false;
+    }
+
+    /** In HvH the head goes back to the camera direction in small steps instead of one large snap. */
+    private void releaseSmoothly(ClientPlayerEntity player) {
+        if (!this.holdingView) return;
+        if (!this.rotation.is(HVH) || ViewController.getOwner() != ViewController.Owner.AURA) {
+            this.restoreView();
+            return;
+        }
+        boolean front = MinecraftClient.getInstance().options.getPerspective().isFrontView();
+        float yaw = MathHelper.wrapDegrees(ViewController.yawOffset() - player.getYaw());
+        float pitch = (front ? -ViewController.getY() : ViewController.getY()) - player.getPitch();
+        float step = this.hvhTurn.getValue().floatValue();
+        if (Math.abs(yaw) <= step && Math.abs(pitch) <= step) {
+            this.restoreView();
+            return;
+        }
+        player.setYaw(player.getYaw() + MathHelper.clamp(yaw, -step, step));
+        player.setPitch(MathHelper.clamp(player.getPitch() + MathHelper.clamp(pitch, -step, step), -90.0f, 90.0f));
     }
 
     private LivingEntity findTarget(MinecraftClient mc) {
@@ -143,8 +176,11 @@ public final class KillAura extends Module {
     }
 
     private boolean aimedAt(ClientPlayerEntity player, LivingEntity target) {
+        return this.looksAt(player, target.getBoundingBox().expand(0.1));
+    }
+
+    private boolean looksAt(ClientPlayerEntity player, Box box) {
         Vec3d eye = player.getEyePos();
-        Box box = target.getBoundingBox().expand(0.1);
         if (box.contains(eye)) return true;
         double length = Math.max(this.attackRange.getValue(), this.wallRange.getValue()) + 2.0;
         return box.raycast(eye, eye.add(player.getRotationVector().multiply(length))).isPresent();
