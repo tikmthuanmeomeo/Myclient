@@ -95,7 +95,7 @@ public class FeatureTest implements FabricClientGameTest {
         ctx.runOnClient(mc -> mc.interactionManager.interactBlock(mc.player, net.minecraft.util.Hand.MAIN_HAND,
             new net.minecraft.util.hit.BlockHitResult(new Vec3d(2.5, gy + 0.5, 2.0), Direction.NORTH, new BlockPos(2, gy, 2), false)));
         ctx.waitTicks(10);
-        cmd("item replace entity @a weapon.offhand with air");
+        cmd("damage @p 100");
         ctx.waitTicks(10);
         System.out.println("FEAT totem chest " + ctx.computeOnClient(mc -> "screen=" + (mc.currentScreen == null ? "-" : mc.currentScreen.getClass().getSimpleName())
             + " totem=" + mc.player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING))
