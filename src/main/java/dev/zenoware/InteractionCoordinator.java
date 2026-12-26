@@ -339,7 +339,7 @@ public final class InteractionCoordinator {
         return switch (text2) {
             case "Aura" -> 4;
             case "AutoCart" -> 5;
-            case "AutoCrystal" -> 6;
+            case "AutoCrystal", "AutoCrystal V2" -> 6;
             case "Auto MLG" -> 7;
             case "Auto Pearl Catch" -> 8;
             case "Wind Charge Hop" -> 8;

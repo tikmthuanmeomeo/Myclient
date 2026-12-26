@@ -50,7 +50,7 @@ public class FeatureTest implements FabricClientGameTest {
             cmd("difficulty peaceful");
             ctx.waitTicks(30);
             gy = ctx.computeOnClient(mc -> (int) Math.round(mc.player.getY()));
-            crystal("AutoCrystalV2", 0);
+            crystal("AutoCrystal V2", 0);
             crystal("AutoCrystal", 30);
         }
     }
@@ -80,7 +80,7 @@ public class FeatureTest implements FabricClientGameTest {
             mc.player.setPitch(35);
         });
         on(name);
-        String other = name.equals("AutoCrystal") ? "AutoCrystalV2" : "AutoCrystal";
+        String other = name.equals("AutoCrystal") ? "AutoCrystal V2" : "AutoCrystal";
         System.out.println("FEAT " + name + " otherOff=" + ctx.computeOnClient(mc -> !module(other).isEnabled()));
         for (int i = 0; i < 6; i++) {
             ctx.waitTicks(10);
