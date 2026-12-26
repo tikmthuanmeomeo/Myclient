@@ -63,6 +63,7 @@ public class FeatureTest implements FabricClientGameTest {
         cmd("item replace entity @a weapon.offhand with totem_of_undying");
         cmd("item replace entity @a inventory.4 with totem_of_undying");
         cmd("item replace entity @a inventory.20 with totem_of_undying");
+        cmd("item replace entity @a inventory.21 with totem_of_undying");
         ctx.waitTicks(10);
         on("AutoTotem");
         ctx.getInput().holdKey(o -> o.forwardKey);
@@ -87,6 +88,19 @@ public class FeatureTest implements FabricClientGameTest {
         ctx.getInput().releaseKey(o -> o.forwardKey);
         ctx.getInput().releaseKey(o -> o.jumpKey);
         ctx.getInput().releaseKey(o -> o.sneakKey);
+        // with a chest open
+        cmd("setblock 2 " + gy + " 2 chest");
+        tp(0.5, gy, 0.5);
+        ctx.waitTicks(5);
+        ctx.runOnClient(mc -> mc.interactionManager.interactBlock(mc.player, net.minecraft.util.Hand.MAIN_HAND,
+            new net.minecraft.util.hit.BlockHitResult(new Vec3d(2.5, gy + 0.5, 2.0), Direction.NORTH, new BlockPos(2, gy, 2), false)));
+        ctx.waitTicks(10);
+        cmd("item replace entity @a weapon.offhand with air");
+        ctx.waitTicks(10);
+        System.out.println("FEAT totem chest " + ctx.computeOnClient(mc -> "screen=" + (mc.currentScreen == null ? "-" : mc.currentScreen.getClass().getSimpleName())
+            + " totem=" + mc.player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING))
+            + " server=" + sp.getServer().computeOnServer(sv -> sv.getPlayerManager().getPlayerList().get(0).getOffHandStack().isOf(Items.TOTEM_OF_UNDYING)));
+        ctx.runOnClient(mc -> mc.player.closeHandledScreen());
         off("AutoTotem");
         ctx.waitTicks(20);
     }

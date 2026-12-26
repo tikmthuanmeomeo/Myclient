@@ -1,6 +1,5 @@
 package dev.horizon;
 
-import dev.horizon.modules.AutoTotem;
 import dev.zenoware.ViewController;
 import java.lang.reflect.Field;
 import net.minecraft.client.input.Input;
@@ -9,7 +8,7 @@ import net.minecraft.util.PlayerInput;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec2f;
 
-/** Runs right after the movement keys are read: AutoTotem lock, and WASD relative to the camera while the head is turned by a module. */
+/** Runs right after the movement keys are read: free cam input, and WASD relative to the camera while the head is turned by a module. */
 public final class MovementFix {
     // Input.movementVector is protected; intermediary name first (runtime), yarn name for dev
     private static final Field MOVEMENT = find();
@@ -31,19 +30,10 @@ public final class MovementFix {
         } catch (Throwable ignored) { }
     }
 
-    private static boolean sneakHeld() {
-        net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
-        int code = net.minecraft.client.util.InputUtil.fromTranslationKey(mc.options.sneakKey.getBoundKeyTranslationKey()).getCode();
-        return code > 0 && net.minecraft.client.util.InputUtil.isKeyPressed(mc.getWindow(), code);
-    }
-
     public static void apply(ClientPlayerEntity p) {
         if (p == null || p.input == null) return;
-        if (AutoTotem.isLocked() || dev.horizon.modules.CameraModules.FREE_CAM.isRuntimeActive()) {
-            PlayerInput in = p.input.playerInput;
-            // Shift may stay held, even while the inventory is open and vanilla has released the keys
-            boolean sneak = AutoTotem.isLocked() && (in.sneak() || sneakHeld());
-            p.input.playerInput = new PlayerInput(false, false, false, false, false, sneak, false);
+        if (dev.horizon.modules.CameraModules.FREE_CAM.isRuntimeActive()) {
+            p.input.playerInput = new PlayerInput(false, false, false, false, false, false, false);
             setMove(p.input, Vec2f.ZERO);
             p.setSprinting(false);
             return;
