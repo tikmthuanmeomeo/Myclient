@@ -184,7 +184,7 @@ public class HorizonScreen extends Screen {
         Draw.rounded(ctx, px, py, px + pw, py + ph, 8, Theme.panel());
         ctx.fill(px + sb, py + 6, px + sb + 1, py + ph - 6, Theme.shade(28));
 
-        text(ctx, "H", px + 10, py + 6, 0xFFFFFFFF, F_LOGO);
+        text(ctx, "H", px + 10, py + 13, 0xFFFFFFFF, F_LOGO);
         text(ctx, "Horizon", px + 30, py + 13, 0xFFFFFFFF, F_MODULE);
         int ny = py + 36;
         for (int i = 0; i < 4; i++) {
