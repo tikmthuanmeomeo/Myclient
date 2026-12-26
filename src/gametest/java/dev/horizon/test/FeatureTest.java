@@ -73,10 +73,13 @@ public class FeatureTest implements FabricClientGameTest {
         ctx.waitTicks(10);
         on("FakePlayer");
         ctx.waitTicks(10);
-        tp(0.5, gy, z + 3.5);
+        tp(0.5, gy, z + 0.5);
         ctx.runOnClient(mc -> {
+            // the headless test window never has focus, both crystal modules require it
+            mc.onWindowFocusChanged(true);
+            System.out.println("FEAT focused=" + mc.isWindowFocused());
             mc.player.getInventory().setSelectedSlot(0);
-            mc.player.setYaw(180);
+            mc.player.setYaw(0);
             mc.player.setPitch(35);
         });
         on(name);
