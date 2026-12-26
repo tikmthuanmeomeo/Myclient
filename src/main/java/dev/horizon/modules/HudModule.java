@@ -14,6 +14,7 @@ public abstract class HudModule extends Module {
     // position as a fraction of the free screen space; -1 = default place. Hidden, but saved with the config.
     private final NumberSetting posX = addSetting(new NumberSetting("Pos X", "", -1.0, -1.0, 1.0, 0.0001));
     private final NumberSetting posY = addSetting(new NumberSetting("Pos Y", "", -1.0, -1.0, 1.0, 0.0001));
+    private final NumberSetting opacity = addSetting(new NumberSetting("Opacity", "How see-through this element is, %", 100.0, 10.0, 100.0, 5.0));
     private final String title;
     private int lastX, lastY, lastW, lastH;
 
@@ -39,6 +40,13 @@ public abstract class HudModule extends Module {
         return MinecraftClient.getInstance().currentScreen instanceof HudEditorScreen;
     }
 
+    protected float scale() { return 1f; }
+
+    /** Applies this element's opacity to a colour. */
+    protected int tint(int color) {
+        return Draw.mulAlpha(color, opacity.getValue().floatValue() / 100f);
+    }
+
     protected abstract int measureWidth(MinecraftClient mc);
     protected abstract int measureHeight(MinecraftClient mc);
     protected abstract int defaultX(int screenW, int w);
@@ -49,7 +57,8 @@ public abstract class HudModule extends Module {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.options.hudHidden || mc.player == null || mc.world == null) return;
         int sw = ctx.getScaledWindowWidth(), sh = ctx.getScaledWindowHeight();
-        int w = measureWidth(mc), h = measureHeight(mc);
+        float scale = scale();
+        int w = Math.round(measureWidth(mc) * scale), h = Math.round(measureHeight(mc) * scale);
         double fx = posX.getValue(), fy = posY.getValue();
         int x = fx < 0 ? defaultX(sw, w) : (int) Math.round(fx * (sw - w));
         int y = fy < 0 ? defaultY(sh, h) : (int) Math.round(fy * (sh - h));
@@ -57,7 +66,11 @@ public abstract class HudModule extends Module {
         lastY = Math.max(0, Math.min(sh - h, y));
         lastW = w;
         lastH = h;
-        draw(ctx, mc, lastX, lastY);
+        ctx.getMatrices().pushMatrix();
+        ctx.getMatrices().translate(lastX, lastY);
+        ctx.getMatrices().scale(scale, scale);
+        draw(ctx, mc, 0, 0);
+        ctx.getMatrices().popMatrix();
     }
 
     public void moveTo(int x, int y, int screenW, int screenH) {
@@ -65,8 +78,8 @@ public abstract class HudModule extends Module {
         posY.setClampedValue(Math.max(0.0, Math.min(1.0, y / (double) Math.max(1, screenH - lastH))));
     }
 
-    protected static void box(DrawContext ctx, int x, int y, int w, int h) {
-        Draw.rounded(ctx, x, y, x + w, y + h, 4, 0xA0101016);
+    protected void box(DrawContext ctx, int x, int y, int w, int h) {
+        Draw.rounded(ctx, x, y, x + w, y + h, 4, tint(0xA0101016));
     }
 
     /** A one-line "label value" chip used by the simple elements. */
@@ -87,10 +100,10 @@ public abstract class HudModule extends Module {
 
         @Override
         protected void draw(DrawContext ctx, MinecraftClient mc, int x, int y) {
-            box(ctx, x, y, width(), height());
+            box(ctx, x, y, measureWidth(mc), measureHeight(mc));
             String label = title() + " ";
-            ctx.drawText(mc.textRenderer, label, x + 5, y + 3, Theme.accent(), true);
-            ctx.drawText(mc.textRenderer, value(mc), x + 5 + mc.textRenderer.getWidth(label), y + 3, 0xFFFFFFFF, true);
+            ctx.drawText(mc.textRenderer, label, x + 5, y + 3, tint(Theme.accent()), true);
+            ctx.drawText(mc.textRenderer, value(mc), x + 5 + mc.textRenderer.getWidth(label), y + 3, tint(0xFFFFFFFF), true);
         }
     }
 }

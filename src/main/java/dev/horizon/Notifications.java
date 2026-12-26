@@ -60,7 +60,7 @@ public final class Notifications {
             Draw.rounded(ctx, x - 1, top - 1, x + w + 1, top + h + 1, 8, Draw.mulAlpha(accent, 0.5f * alpha));
             Draw.rounded(ctx, x, top, x + w, top + h, 7, Draw.mulAlpha(0xF0101018, alpha));
             float knob = easeOut(age / 320f);
-            Draw.pill(ctx, x + 8, top + 7, 26, 14, t.on() ? knob : 1f - knob, accent, 0xFF3A3A4A, alpha);
+            Draw.pill(ctx, x + 8, top + 7, 26, 14, t.on() ? knob : 1f - knob, accent, 0xFF0C0C12, alpha);
             if (alpha > 0.04f) {
                 ctx.drawText(tr, t.name(), x + 42, top + 5, text(0xFFFFFF, alpha), false);
                 ctx.drawText(tr, state, x + 42, top + 16, text(accent, alpha * 0.95f), false);

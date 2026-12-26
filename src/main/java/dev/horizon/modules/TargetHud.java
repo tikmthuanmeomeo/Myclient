@@ -4,7 +4,7 @@ import dev.horizon.Theme;
 import dev.horizon.gui.Draw;
 import dev.zenoware.SharedRenderEffects;
 import dev.zenoware.module.ModeSetting;
-import java.util.Locale;
+import dev.zenoware.module.NumberSetting;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
@@ -13,17 +13,15 @@ import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
-import org.joml.Matrix3x2fStack;
 
-/** Target card: head, name, animated health bar, armor and distance of the last combat target. */
+/** Target card: head, armour, name and an animated health bar of the last combat target. */
 public final class TargetHud extends HudModule {
-    private static final int W = 224, H = 72;
+    private static final int W = 200, H = 72;
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     private static final EquipmentSlot[] HANDS = {EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND};
 
-    private final ModeSetting equipmentPos = addSetting(new ModeSetting("Equipment Pos", "Place the equipment row at the top or bottom of the card", "Above", "Above", "Below"));
-    private final ModeSetting healthBar = addSetting(new ModeSetting("Health Bar", "Place health above or below the target name", "Below", "Below", "Above"));
     private final ModeSetting handsItems = addSetting(new ModeSetting("Hands items", "Place hand items left or right of the armor", "Right", "Right", "Left"));
+    private final NumberSetting size = addSetting(new NumberSetting("Scale", "Size of the card", 1.0, 0.5, 2.0, 0.05));
 
     private LivingEntity shown;
     private float appear;
@@ -34,6 +32,7 @@ public final class TargetHud extends HudModule {
         super("TargetHUD", "TargetHUD", "Show information about your last target");
     }
 
+    @Override protected float scale() { return size.getValue().floatValue(); }
     @Override protected int measureWidth(MinecraftClient mc) { return W; }
     @Override protected int measureHeight(MinecraftClient mc) { return H; }
     @Override protected int defaultX(int sw, int w) { return Math.min((int) (sw * 0.55), sw - w - 4); }
@@ -53,7 +52,7 @@ public final class TargetHud extends HudModule {
     /** Applies the card's fade to a colour; never fully transparent so text still draws. */
     private int fa(int color) {
         int a = Math.round(((color >>> 24) & 0xFF) * ease(appear));
-        return Math.max(5, a) << 24 | (color & 0xFFFFFF);
+        return tint(Math.max(5, a) << 24 | (color & 0xFFFFFF));
     }
 
     @Override
@@ -131,65 +130,30 @@ public final class TargetHud extends HudModule {
             ctx.drawText(tr, "?", x + 33, y + 31, fa(0xFF9A9AAE), false);
         }
 
-        boolean equipAbove = equipmentPos.is("Above");
-        boolean healthAbove = healthBar.is("Above");
         int left = x + 72, right = x + W - 11, width = right - left;
-        int top = y + 10;
-        int equipY = equipAbove ? top : top + 17 + 6 + 5 + 6;
-        int rowY = equipAbove ? top + 19 + 6 : top;
-        int nameY = healthAbove ? rowY + 5 + 6 : rowY;
-        int barY = healthAbove ? rowY : rowY + 17 + 6;
 
-        float hp = Math.max(0f, t.getHealth());
-        float abs = Math.max(0f, t.getAbsorptionAmount());
+        // armour row on top: helmet, chestplate, leggings, boots; hand items beside it
+        boolean handsLeft = handsItems.is("Left");
+        items(ctx, t, ARMOR, handsLeft ? left + 36 + 6 : left, y + 11);
+        items(ctx, t, HANDS, handsLeft ? left : left + 72 + 6, y + 11);
 
-        // health number (big), right aligned
-        String hpText = String.format(Locale.ROOT, "%.1f", hp);
-        float big = 1.6f;
-        int hpW = (int) (tr.getWidth(hpText) * big);
-        Matrix3x2fStack m = ctx.getMatrices();
-        m.pushMatrix();
-        m.translate(right - hpW, nameY - 1);
-        m.scale(big, big);
-        ctx.drawText(tr, hpText, 0, 0, fa(Draw.lerp(0xFFFFFFFF, c1, frac < 0.3f ? 0.6f : 0f)), false);
-        m.popMatrix();
-        int nameRight = right - hpW - 6;
-        if (abs > 0f) {
-            String a = String.format(Locale.ROOT, "+%.1f", abs);
-            nameRight -= tr.getWidth(a) + 4;
-            ctx.drawText(tr, a, nameRight + 4, nameY + 4, fa(0xFFFFD24D), false);
-        }
         String name = t.getName().getString();
-        while (name.length() > 1 && tr.getWidth(name) > nameRight - left) name = name.substring(0, name.length() - 1);
-        ctx.drawText(tr, name, left, nameY + 3, fa(0xFFFFFFFF), false);
+        while (name.length() > 1 && tr.getWidth(name) > width) name = name.substring(0, name.length() - 1);
+        ctx.drawText(tr, name, left, y + 39, fa(0xFFFFFFFF), false);
 
-        // health bar: track, trailing ghost, gradient fill, absorption
+        // health bar at the bottom, fixed red-to-white whatever the client colour is
+        float abs = Math.max(0f, t.getAbsorptionAmount());
         double total = maxHp + abs;
-        Draw.rounded(ctx, left, barY, right, barY + 6, 3, fa(0x30FFFFFF));
+        int barY = y + H - 18;
+        Draw.rounded(ctx, left, barY, right, barY + 8, 4, fa(0x30FFFFFF));
         int hpPx = (int) Math.round(width * Math.min(1.0, hpAnim / total));
         int ghostPx = (int) Math.round(width * Math.min(1.0, ghost / total));
-        if (ghostPx > hpPx + 1) Draw.rounded(ctx, left, barY, left + ghostPx, barY + 6, 3, fa(0x77FFFFFF));
+        if (ghostPx > hpPx + 1) Draw.rounded(ctx, left, barY, left + ghostPx, barY + 8, 4, fa(0x77FFFFFF));
         if (abs > 0f) {
             int absPx = Math.min(width - hpPx, (int) Math.round(width * abs / total));
-            Draw.rounded(ctx, left + Math.max(0, hpPx - 3), barY, left + hpPx + absPx, barY + 6, 3, fa(0xFFFFD24D));
+            Draw.rounded(ctx, left + Math.max(0, hpPx - 4), barY, left + hpPx + absPx, barY + 8, 4, fa(0xFFFFD24D));
         }
-        if (hpPx > 1) Draw.roundedGradientH(ctx, left, barY, left + hpPx, barY + 6, 3, fa(c1), fa(c2));
-
-        // equipment + distance chip
-        String dist = String.format(Locale.ROOT, "%.1fm", mc.player.distanceTo(t));
-        int distW = tr.getWidth(dist);
-        if (t instanceof AbstractClientPlayerEntity) {
-            boolean handsLeft = handsItems.is("Left");
-            int armorX = handsLeft ? left + 36 + 6 : left;
-            int handsX = handsLeft ? left : left + 72 + 6;
-            items(ctx, t, ARMOR, armorX, equipY);
-            items(ctx, t, HANDS, handsX, equipY);
-            Draw.rounded(ctx, right - distW - 8, equipY + 1, right, equipY + 15, 6, fa(0x30FFFFFF));
-            ctx.drawText(tr, dist, right - distW - 4, equipY + 4, fa(0xFFC8C8D6), false);
-        } else {
-            Draw.rounded(ctx, left, equipY + 1, left + distW + 8, equipY + 15, 6, fa(0x30FFFFFF));
-            ctx.drawText(tr, dist, left + 4, equipY + 4, fa(0xFFC8C8D6), false);
-        }
+        if (hpPx > 1) Draw.roundedGradientH(ctx, left, barY, left + hpPx, barY + 8, 4, fa(0xFFFF2D2D), fa(0xFFFFFFFF));
     }
 
     private void items(DrawContext ctx, LivingEntity t, EquipmentSlot[] slots, int x, int y) {

@@ -57,8 +57,8 @@ public final class HudElements {
 
         private void key(DrawContext ctx, MinecraftClient mc, KeyBinding k, String label, int x, int y, int w, int h) {
             boolean down = k.isPressed();
-            Draw.rounded(ctx, x, y, x + w, y + h, 4, down ? Theme.accentAlpha(0xD0) : 0xA0101016);
-            ctx.drawText(mc.textRenderer, label, x + (w - mc.textRenderer.getWidth(label)) / 2 + 1, y + (h - 8) / 2, 0xFFFFFFFF, true);
+            Draw.rounded(ctx, x, y, x + w, y + h, 4, tint(down ? Theme.accentAlpha(0xD0) : 0xA0101016));
+            ctx.drawText(mc.textRenderer, label, x + (w - mc.textRenderer.getWidth(label)) / 2 + 1, y + (h - 8) / 2, tint(0xFFFFFFFF), true);
         }
     }
 
@@ -72,7 +72,7 @@ public final class HudElements {
 
         @Override
         protected void draw(DrawContext ctx, MinecraftClient mc, int x, int y) {
-            box(ctx, x, y, width(), height());
+            box(ctx, x, y, measureWidth(mc), measureHeight(mc));
             PlayerInventory inv = mc.player.getInventory();
             for (int i = 0; i < 27; i++) {
                 int ix = x + 4 + (i % 9) * 18, iy = y + 4 + (i / 9) * 18;
@@ -106,9 +106,9 @@ public final class HudElements {
             for (int i = 0; i < inv.size(); i++) {
                 if (inv.getStack(i).isOf(item)) total += inv.getStack(i).getCount();
             }
-            box(ctx, x, y, width(), height());
+            box(ctx, x, y, measureWidth(mc), measureHeight(mc));
             ctx.drawItem(new ItemStack(item), x + 3, y + 2);
-            ctx.drawText(mc.textRenderer, String.valueOf(total), x + 23, y + 6, total == 0 ? 0xFFFF6B6B : 0xFFFFFFFF, true);
+            ctx.drawText(mc.textRenderer, String.valueOf(total), x + 23, y + 6, tint(total == 0 ? 0xFFFF6B6B : 0xFFFFFFFF), true);
         }
     }
 

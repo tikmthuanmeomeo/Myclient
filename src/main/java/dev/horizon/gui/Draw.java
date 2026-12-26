@@ -71,22 +71,11 @@ public final class Draw {
 
     public static void pill(DrawContext c, int x, int y, int w, int h, float on, int onColor, int offColor, float alpha) {
         on = Math.max(0f, Math.min(1f, on));
-        if (on > 0.02f) rounded(c, x - 2, y - 2, x + w + 2, y + h + 2, h / 2 + 2, mulAlpha(onColor, 0.22f * on * alpha));
         rounded(c, x, y, x + w, y + h, h / 2, mulAlpha(lerp(offColor, onColor, on), alpha));
         int k = h - 4;
         int kx = x + 2 + Math.round((w - 4 - k) * on);
-        rounded(c, kx, y + 2, kx + k, y + 2 + k, k / 2, mulAlpha(0xFFFFFFFF, alpha));
+        rounded(c, kx, y + 2, kx + k, y + 2 + k, k / 2, mulAlpha(lerp(0xFF8C8C98, 0xFFFFFFFF, on), alpha));
     }
 
     private Draw() { }
-
-    /** Horizon mark: white H with an accent crossbar. */
-    public static void logo(DrawContext c, int x, int y, int size) {
-        int bw = Math.max(2, size / 5);
-        int rx = x + size - bw;
-        c.fill(x, y, x + bw, y + size, 0xFFFFFFFF);
-        c.fill(rx, y, rx + bw, y + size, 0xFFFFFFFF);
-        int mid = y + size / 2 - Math.max(1, bw / 2);
-        c.fill(x + bw, mid, rx, mid + bw, dev.horizon.Theme.accent());
-    }
 }
