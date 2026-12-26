@@ -36,6 +36,7 @@ public class HorizonScreen extends Screen {
         {16, 16, 24}, {6, 6, 8}, {10, 16, 34}, {24, 12, 36}, {12, 24, 20}, {30, 14, 16}
     };
     // Inter faces copied from Zenoware's ClickUI (assets/horizon/font/*.json)
+    private static final Identifier F_LOGO = Identifier.of("horizon", "logo");
     private static final Identifier F_TITLE = Identifier.of("horizon", "title");
     private static final Identifier F_MODULE = Identifier.of("horizon", "module");
     private static final Identifier F_BODY = Identifier.of("horizon", "body");
@@ -173,8 +174,8 @@ public class HorizonScreen extends Screen {
         clipStack.clear();
         hoverTip = "";
 
-        pw = Math.min(width - 16, 440);
-        ph = Math.min(height - 16, 260);
+        pw = Math.min(width - 8, 500);
+        ph = Math.min(height - 8, 300);
         px = (width - pw) / 2;
         py = (height - ph) / 2;
         int sb = 92;
@@ -183,7 +184,7 @@ public class HorizonScreen extends Screen {
         Draw.rounded(ctx, px, py, px + pw, py + ph, 8, Theme.panel());
         ctx.fill(px + sb, py + 6, px + sb + 1, py + ph - 6, Theme.shade(28));
 
-        Draw.logo(ctx, px + 10, py + 10, 14);
+        text(ctx, "H", px + 10, py + 6, 0xFFFFFFFF, F_LOGO);
         text(ctx, "Horizon", px + 30, py + 13, 0xFFFFFFFF, F_MODULE);
         int ny = py + 36;
         for (int i = 0; i < 4; i++) {
@@ -220,10 +221,9 @@ public class HorizonScreen extends Screen {
             sx0 = width;
         } else {
             List<Module> mods = modulesFor(page);
-            if (SELECTED[page] == null && !mods.isEmpty()) SELECTED[page] = mods.get(0);
-
             cx = mx0;
-            cw = body * 43 / 100;
+            boolean open = SELECTED[page] != null;
+            cw = open ? body * 43 / 100 : body;
             clip(ctx, cx, cy, cw, ch);
             SCROLL[page] = Math.max(0, Math.min(Math.max(0, mods.size() * 23 - ch), SCROLL[page]));
             int y = cy - (int) SCROLL[page];
@@ -236,9 +236,14 @@ public class HorizonScreen extends Screen {
             maxScroll = Math.max(0, used - ch);
             scrollbar(ctx, cx + cw - 4, cy, ch, used, SCROLL, maxScroll);
 
-            sx0 = cx + cw + 6;
-            sw0 = px + pw - 8 - sx0;
-            drawSettings(ctx, SELECTED[page], mx, my);
+            if (open) {
+                sx0 = cx + cw + 6;
+                sw0 = px + pw - 8 - sx0;
+                drawSettings(ctx, SELECTED[page], mx, my);
+            } else {
+                sx0 = width;
+                maxSetScroll = 0;
+            }
         }
 
         tipNow = binding != null ? "Press a key for " + binding.getName() + "  (Esc = cancel, Del = clear)"
@@ -348,12 +353,12 @@ public class HorizonScreen extends Screen {
             ctx.fill(x + 5, y + rowH - 1, x + w - 5, y + rowH, Theme.accentAlpha(0x90));
         }
         text(ctx, fit(m.getName(), w - 40, F_MODULE), x + 7, y + 7, Draw.lerp(Theme.text(), 0xFFFFFFFF, onA), F_MODULE);
-        Draw.pill(ctx, x + w - 26, y + 5, 20, 11, onA, Theme.accent(), Theme.shade(44));
+        Draw.pill(ctx, x + w - 26, y + 5, 20, 11, onA, Theme.accent(), Theme.shade(2));
 
         addRegion(x, y, x + w, y + rowH, b -> {
             if (b == 0) { m.toggle(); Config.save(); }
-            else if (b == 1) { SELECTED[page] = m; SET_SCROLL[page] = 0; }
-            else if (b == 2) { SELECTED[page] = m; SET_SCROLL[page] = 0; binding = (binding == m) ? null : m; }
+            else if (b == 1) { SELECTED[page] = SELECTED[page] == m ? null : m; SET_SCROLL[page] = 0; }
+            else if (b == 2) binding = (binding == m) ? null : m;
         }, null, m.getName() + ": " + m.getDescription());
         if (hov) hoverTip = m.getName() + ": " + m.getDescription();
     }
@@ -370,7 +375,7 @@ public class HorizonScreen extends Screen {
             text(ctx, fit(s.getDisplayName(), w - 56), x + 9, ry + 5, Theme.text());
             boolean v = b.getValue();
             int px1 = x + w - 34, py1 = ry + 3;
-            Draw.pill(ctx, px1, py1, 24, 13, animate(b, v), Theme.accent(), Theme.shade(40));
+            Draw.pill(ctx, px1, py1, 24, 13, animate(b, v), Theme.accent(), Theme.shade(2));
             addRegion(x, ry, x + w, ry + rh, bt -> { if (bt == 0) b.toggle(); }, null, tip);
         } else if (s instanceof ModeSetting mo) {
             text(ctx, fit(s.getDisplayName(), w / 2 - 6), x + 9, ry + 5, Theme.text());
@@ -478,7 +483,7 @@ public class HorizonScreen extends Screen {
     private void toggleRow(DrawContext ctx, String label, int x, int y, int w, boolean v, Runnable toggle) {
         text(ctx, label, x, y + 2, Theme.text());
         int px1 = x + w - 28;
-        Draw.pill(ctx, px1, y - 1, 24, 13, animate(label, v), Theme.accent(), Theme.shade(40));
+        Draw.pill(ctx, px1, y - 1, 24, 13, animate(label, v), Theme.accent(), Theme.shade(2));
         addRegion(x, y - 2, x + w, y + 12, b -> toggle.run(), null, label);
     }
 

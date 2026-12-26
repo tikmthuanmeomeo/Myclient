@@ -37,27 +37,24 @@ public class GuiTest implements FabricClientGameTest {
             ctx.runOnClient(mc -> mc.setScreen(new HorizonScreen()));
             ctx.waitTicks(10);
             shot("gui");
-            // right click Kill Aura, then wheel and drag the settings scrollbar
             int row = index("COMBAT", "KillAura");
-            System.out.println("GUITEST killauraRow=" + row);
-            click(150, 46 + 23 * row, 1);
+            click(150, 42 + 23 * row, 1);
             ctx.waitTicks(5);
             shot("settings");
             move(330, 120);
             ctx.getInput().scroll(-3);
             ctx.waitTicks(5);
             System.out.println("GUITEST setScrollWheel=" + settingScroll());
-            drag(406, 75, 406, 200);
-            System.out.println("GUITEST setScrollDrag=" + settingScroll());
-            shot("scrolled");
+            click(150, 42 + 23 * row, 1);
+            System.out.println("GUITEST panelClosed=" + ctx.computeOnClient(mc -> selected() == null));
             // module toggle by left click on the first combat module
             String first = first("COMBAT");
             boolean before = ctx.computeOnClient(mc -> module(first).isEnabled());
-            click(150, 46, 0);
+            click(150, 42, 0);
             System.out.println("GUITEST toggle " + first + " " + before + "->" + ctx.computeOnClient(mc -> module(first).isEnabled()));
-            click(150, 46, 0);
+            click(150, 42, 0);
 
-            click(30, 196, 0);
+            click(30, 200, 0);
             screen("afterHudClick");
             for (int i = 0; i < 10; i++) click(110, 48 + 17 * i, 0);
             ctx.waitTicks(30);
@@ -76,10 +73,17 @@ public class GuiTest implements FabricClientGameTest {
                         System.out.println("GUITEST overlap " + p.getName() + " / " + q.getName());
                 }
             });
-            // right click Module List row: its options appear
-            click(100, 48, 1);
+            // right click the TargetHUD card itself, then drag its Opacity and Scale sliders
+            click(380, 200, 1);
             shot("options");
-            click(100, 48, 1);
+            double[] before = ctx.computeOnClient(mc -> new double[]{num("TargetHUD", "Opacity"), num("TargetHUD", "Scale"), hud("TargetHUD").width()});
+            drag(198, 82, 150, 82);
+            drag(150, 116, 190, 116);
+            ctx.waitTicks(10);
+            System.out.println("GUITEST sliders opacity " + before[0] + "->" + ctx.computeOnClient(mc -> num("TargetHUD", "Opacity"))
+                + " scale " + before[1] + "->" + ctx.computeOnClient(mc -> num("TargetHUD", "Scale"))
+                + " width " + before[2] + "->" + ctx.computeOnClient(mc -> hud("TargetHUD").width()));
+            shot("sliders");
             // drag the FPS element
             int[] fps = ctx.computeOnClient(mc -> new int[]{hud("FPS").x(), hud("FPS").y()});
             drag(fps[0] + 5, fps[1] + 5, fps[0] + 225, fps[1] + 45);
@@ -103,7 +107,7 @@ public class GuiTest implements FabricClientGameTest {
                 System.out.println("GUITEST cfg error " + e);
             }
             ctx.runOnClient(mc -> mc.setScreen(new HorizonScreen()));
-            click(30, 218, 0);
+            click(30, 221, 0);
             ctx.waitTicks(10);
             shot("colors");
             ctx.runOnClient(mc -> mc.setScreen(null));
@@ -113,6 +117,23 @@ public class GuiTest implements FabricClientGameTest {
     private static Module module(String name) {
         for (Module m : Zenoware.getInstance().getModuleManager().all()) if (m.getName().equals(name)) return m;
         throw new AssertionError(name);
+    }
+
+    private static double num(String module, String setting) {
+        for (var st : module(module).getSettings()) {
+            if (st.getName().equals(setting) && st instanceof dev.zenoware.module.NumberSetting n) return n.getValue();
+        }
+        return -1;
+    }
+
+    private static Module selected() {
+        try {
+            var f = HorizonScreen.class.getDeclaredField("SELECTED");
+            f.setAccessible(true);
+            return ((Module[]) f.get(null))[0];
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
     }
 
     private static HudModule hud(String name) {

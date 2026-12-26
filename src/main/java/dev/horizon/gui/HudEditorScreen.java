@@ -6,6 +6,7 @@ import dev.horizon.modules.HudModule;
 import dev.zenoware.Zenoware;
 import dev.zenoware.module.BooleanSetting;
 import dev.zenoware.module.ModeSetting;
+import dev.zenoware.module.NumberSetting;
 import dev.zenoware.module.Module;
 import dev.zenoware.module.Setting;
 import java.util.ArrayList;
@@ -19,13 +20,14 @@ import org.lwjgl.glfw.GLFW;
 
 /** HUD editor: a vertical checkbox list; enabled elements are drawn by the HUD itself and can be dragged. */
 public class HudEditorScreen extends Screen {
-    public static final int PANEL_W = 134, HANDLE_H = 14, ROW_H = 17;
+    public static final int PANEL_W = 134, HANDLE_H = 14, ROW_H = 17, SLIDER_X = 66;
     private static int panelX = -1, panelY = -1;
 
     private boolean movingPanel;
     private HudModule moving;
     // right click: show that element's own options; middle click: bind a key
     private HudModule expanded, binding;
+    private NumberSetting sliding;
     private int grabX, grabY;
 
     public HudEditorScreen() {
@@ -49,7 +51,7 @@ public class HudEditorScreen extends Screen {
             out.add(new Row(h, null));
             if (h != expanded) continue;
             for (Setting<?> s : h.getSettings()) {
-                if (s.isVisible() && (s instanceof BooleanSetting || s instanceof ModeSetting)) out.add(new Row(h, s));
+                if (s.isVisible() && (s instanceof BooleanSetting || s instanceof ModeSetting || s instanceof NumberSetting)) out.add(new Row(h, s));
             }
         }
         return out;
@@ -105,7 +107,14 @@ public class HudEditorScreen extends Screen {
             if (hov) ctx.fill(x + 3, ry, x + PANEL_W - 3, ry + rh, 0x18FFFFFF);
             int ty = ry + (rh - 8) / 2;
             int bs = Math.min(13, rh - 2), bx = x + PANEL_W - 7 - bs, by = ry + (rh - bs) / 2;
-            if (row.option() instanceof ModeSetting mode) {
+            if (row.option() instanceof NumberSetting n) {
+                ctx.drawText(textRenderer, n.getDisplayName(), x + 14, ty, 0xFF70707A, false);
+                int x1 = x + SLIDER_X, x2 = x + PANEL_W - 9, mid = ry + rh / 2;
+                ctx.fill(x1, mid - 1, x2, mid + 2, 0xFF3A3A44);
+                int fx = x1 + (int) ((x2 - x1) * Math.max(0, Math.min(1, n.getNormalizedValue())));
+                ctx.fill(x1, mid - 1, fx, mid + 2, Theme.accent());
+                ctx.fill(fx - 1, mid - 4, fx + 2, mid + 5, 0xFFFFFFFF);
+            } else if (row.option() instanceof ModeSetting mode) {
                 ctx.drawText(textRenderer, mode.getDisplayName(), x + 14, ty, 0xFF70707A, false);
                 ctx.drawText(textRenderer, mode.getValue(), x + PANEL_W - 7 - textRenderer.getWidth(mode.getValue()), ty, Theme.accent(), false);
             } else {
@@ -122,6 +131,11 @@ public class HudEditorScreen extends Screen {
         }
         String hint = "Drag to move  -  Right click: options  -  ESC: back";
         ctx.drawText(textRenderer, hint, (width - textRenderer.getWidth(hint)) / 2, 4, 0xC0FFFFFF, true);
+    }
+
+    private void slide(int mx) {
+        int x1 = panelX + SLIDER_X, x2 = panelX + PANEL_W - 9;
+        sliding.setNormalizedValue(Math.max(0, Math.min(1, (mx - x1) / (double) (x2 - x1))));
     }
 
     private static void tick(DrawContext ctx, int x, int y, int color) {
@@ -153,7 +167,12 @@ public class HudEditorScreen extends Screen {
             int i = (my - panelY - HANDLE_H) / rowHeight();
             if (i >= rows.size()) return true;
             Row row = rows.get(i);
-            if (row.option() instanceof BooleanSetting b) {
+            if (row.option() instanceof NumberSetting n) {
+                if (button == 0) {
+                    sliding = n;
+                    slide(mx);
+                }
+            } else if (row.option() instanceof BooleanSetting b) {
                 b.toggle();
             } else if (row.option() instanceof ModeSetting mode) {
                 if (button == 1) mode.previous(); else mode.next();
@@ -167,6 +186,17 @@ public class HudEditorScreen extends Screen {
             }
             Config.save();
             return true;
+        }
+        if (button == 1) {
+            List<HudModule> all = elements();
+            for (int i = all.size() - 1; i >= 0; i--) {
+                HudModule h = all.get(i);
+                if (h.isEnabled() && mx >= h.x() && mx < h.x() + h.width() && my >= h.y() && my < h.y() + h.height()) {
+                    expanded = h;
+                    clampPanel();
+                    break;
+                }
+            }
         }
         if (button != 0) return true;
         List<HudModule> list = elements();
@@ -185,7 +215,9 @@ public class HudEditorScreen extends Screen {
     @Override
     public boolean mouseDragged(Click click, double dx, double dy) {
         int mx = (int) click.x(), my = (int) click.y();
-        if (movingPanel) {
+        if (sliding != null) {
+            slide(mx);
+        } else if (movingPanel) {
             panelX = mx - grabX;
             panelY = my - grabY;
             clampPanel();
@@ -198,6 +230,10 @@ public class HudEditorScreen extends Screen {
     @Override
     public boolean mouseReleased(Click click) {
         movingPanel = false;
+        if (sliding != null) {
+            sliding = null;
+            Config.save();
+        }
         if (moving != null) {
             moving = null;
             Config.save();
@@ -231,6 +267,7 @@ public class HudEditorScreen extends Screen {
     @Override
     public void removed() {
         moving = null;
+        sliding = null;
         Config.save();
         super.removed();
     }
