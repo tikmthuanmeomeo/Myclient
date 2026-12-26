@@ -19,6 +19,12 @@ public class SpeedTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext ctx) {
+        // software rendering on the CI runner is slow: keep the world small
+        ctx.runOnClient(mc -> {
+            mc.options.getViewDistance().setValue(2);
+            mc.options.getSimulationDistance().setValue(5);
+            mc.options.getMaxFps().setValue(30);
+        });
         try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
             sp.getClientWorld().waitForChunksRender();
             sp.getServer().runCommand("gamemode survival @a");

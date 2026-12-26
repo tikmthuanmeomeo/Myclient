@@ -69,6 +69,7 @@ dependencies {
 tasks.register("speedTest", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
     mods.from(remapTest)
     jvmArgs.add("-Dfabric.client.gametest")
+    jvmArgs.add("-Dfabric.client.gametest.disableNetworkSynchronizer=true")
     useXVFB = true
 }
 tasks.named("build") { finalizedBy("speedTest") }
