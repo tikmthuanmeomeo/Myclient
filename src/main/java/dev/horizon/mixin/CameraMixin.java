@@ -1,5 +1,6 @@
 package dev.horizon.mixin;
 
+import dev.horizon.modules.CameraModules;
 import dev.zenoware.ViewController;
 import net.minecraft.client.render.Camera;
 import net.minecraft.entity.Entity;
@@ -24,8 +25,32 @@ public abstract class CameraMixin {
     @Inject(method = "method_19321", at = @At("TAIL"))
     private void horizon$update(World area, Entity focused, boolean thirdPerson, boolean inverseView, float tickDelta, CallbackInfo ci) {
         Entity entity = getFocusedEntity();
-        if (entity == null || !ViewController.isIndependentView()) return;
-        setRotation(ViewController.getYawOffset(), ViewController.getY());
+        if (entity == null) return;
+        if (CameraModules.FREE_CAM.isRuntimeActive()) {
+            CameraModules.FreeCam cam = CameraModules.FREE_CAM;
+            setRotation(cam.yaw, cam.pitch);
+            Vec3d at = cam.fly();
+            setPos(at.x, at.y, at.z);
+        } else if (CameraModules.FREE_LOOK.isRuntimeActive()) {
+            CameraModules.FreeLook look = CameraModules.FREE_LOOK;
+            setRotation(look.yaw, look.pitch);
+            orbit(entity, tickDelta);
+        } else {
+            if (ViewController.isIndependentView()) {
+                setRotation(ViewController.getYawOffset(), ViewController.getY());
+                orbit(entity, tickDelta);
+            }
+            if (CameraModules.SMOOTH.isRuntimeActive()) {
+                Camera self = (Camera) (Object) this;
+                float[] rot = CameraModules.SMOOTH.ease(self.getCameraPos(), self.getYaw(), self.getPitch());
+                Vec3d at = CameraModules.SMOOTH.position();
+                setRotation(rot[0], rot[1]);
+                setPos(at.x, at.y, at.z);
+            }
+        }
+    }
+
+    private void orbit(Entity entity, float tickDelta) {
         Vec3d p = entity.getLerpedPos(tickDelta).add(0.0, entity.getStandingEyeHeight(), 0.0);
         setPos(p.x, p.y, p.z);
         if (isThirdPerson()) {
