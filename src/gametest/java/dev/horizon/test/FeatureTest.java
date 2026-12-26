@@ -61,6 +61,13 @@ public class FeatureTest implements FabricClientGameTest {
 
     private void crystal(String name, int z) {
         cmd("kill @e[type=end_crystal]");
+        // on peaceful the estimated explosion damage to players is zero
+        cmd("difficulty hard");
+        ctx.runOnClient(mc -> {
+            for (var st : module(name).getSettings()) {
+                if (st.getName().contains("Max Self") && st instanceof dev.zenoware.module.NumberSetting n) n.setNormalizedValue(1.0);
+            }
+        });
         cmd("clear @a");
         tp(0.5, gy, z + 0.5);
         cmd("fill -6 " + (gy - 1) + " " + (z - 6) + " 6 " + (gy - 1) + " " + (z + 8) + " obsidian");
