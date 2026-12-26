@@ -1,0 +1,68 @@
+Downloading https://services.gradle.org/distributions/gradle-9.2.0-bin.zip
+............10%.............20%.............30%.............40%.............50%.............60%.............70%.............80%.............90%.............100%
+
+Welcome to Gradle 9.2.0!
+
+Here are the highlights of this release:
+ - Windows ARM support
+ - Improved publishing APIs
+ - Better guidance for dependency verification failures
+
+For more details see https://docs.gradle.org/9.2.0/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.2.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :
+Fabric Loom: 1.14.10
+
+> Task :compileJava
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: Some input files use unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+
+> Task :processResources
+> Task :classes
+> Task :jar
+> Task :processIncludeJars
+> Task :compileTestJava NO-SOURCE
+> Task :processTestResources NO-SOURCE
+> Task :testClasses UP-TO-DATE
+> Task :test NO-SOURCE
+> Task :validateAccessWidener NO-SOURCE
+> Task :check UP-TO-DATE
+Cannot remap method_3228 because it does not exists in any of the targets [net/minecraft/client/render/item/HeldItemRenderer]
+Cannot remap method_2910 because it does not exists in any of the targets [net/minecraft/client/network/ClientPlayerInteractionManager]
+Cannot remap method_2902 because it does not exists in any of the targets [net/minecraft/client/network/ClientPlayerInteractionManager]
+Cannot remap method_22710 because it does not exists in any of the targets [net/minecraft/client/render/WorldRenderer]
+Cannot remap method_22710 because it does not exists in any of the targets [net/minecraft/client/render/WorldRenderer]
+Cannot remap method_62210 because it does not exists in any of the targets [net/minecraft/client/render/WorldRenderer]
+Cannot remap method_5872 because it does not exists in any of the targets [net/minecraft/entity/Entity]
+Cannot remap method_3202 because it does not exists in any of the targets [net/minecraft/client/render/GameRenderer] or their parents.
+Cannot remap field_3714 because it does not exists in any of the targets [net/minecraft/client/network/ClientPlayerInteractionManager] or their parents.
+Cannot remap field_3715 because it does not exists in any of the targets [net/minecraft/client/network/ClientPlayerInteractionManager] or their parents.
+Cannot remap method_6031 because it does not exists in any of the targets [net/minecraft/entity/LivingEntity]
+Cannot remap method_41931 because it does not exists in any of the targets [net/minecraft/client/network/ClientPlayerInteractionManager] or their parents.
+Cannot remap method_2911 because it does not exists in any of the targets [net/minecraft/client/network/ClientPlayerInteractionManager] or their parents.
+Cannot remap method_3196 because it does not exists in any of the targets [net/minecraft/client/render/GameRenderer]
+Cannot remap method_5773 because it does not exists in any of the targets [net/minecraft/client/network/ClientPlayerEntity]
+Cannot remap method_5773 because it does not exists in any of the targets [net/minecraft/client/network/ClientPlayerEntity]
+Cannot remap method_6007 because it does not exists in any of the targets [net/minecraft/client/network/ClientPlayerEntity]
+Cannot remap method_5784 because it does not exists in any of the targets [net/minecraft/client/network/ClientPlayerEntity]
+Cannot remap method_19321 because it does not exists in any of the targets [net/minecraft/client/render/Camera]
+Cannot remap method_11148 because it does not exists in any of the targets [net/minecraft/client/network/ClientPlayNetworkHandler]
+Cannot remap method_11155 because it does not exists in any of the targets [net/minecraft/client/network/ClientPlayNetworkHandler]
+Cannot remap method_11086 because it does not exists in any of the targets [net/minecraft/client/network/ClientPlayNetworkHandler]
+Cannot remap method_64553 because it does not exists in any of the targets [net/minecraft/client/network/ClientPlayNetworkHandler]
+Cannot remap method_11079 because it does not exists in any of the targets [net/minecraft/client/network/ClientPlayNetworkHandler]
+> Task :remapJar
+> Task :remapSourcesJar SKIPPED
+> Task :assemble
+> Task :build
+
+[Incubating] Problems report is available at: file:///home/runner/work/Myclient/Myclient/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 53s
+5 actionable tasks: 5 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.2.0/userguide/configuration_cache_enabling.html
