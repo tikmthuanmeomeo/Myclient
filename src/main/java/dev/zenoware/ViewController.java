@@ -109,7 +109,7 @@ public final class ViewController {
             }
         }
         if (ViewController.LEASE.owner == Owner.AUTOCRYSTAL) {
-            AutoCrystal autoCrystal = AutoCrystal.getAutoCrystal();
+            dev.zenoware.module.CrystalDriver autoCrystal = AutoCrystal.driver();
             if (!ViewController.isLeaseValid() || autoCrystal == null || !autoCrystal.isRendering()) {
                 ViewController.tick(Owner.AUTOCRYSTAL);
             }

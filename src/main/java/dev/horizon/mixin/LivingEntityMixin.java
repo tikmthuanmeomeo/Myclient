@@ -15,7 +15,7 @@ public abstract class LivingEntityMixin {
         if ((Object) this != MinecraftClient.getInstance().player) return yaw;
         AutoAnchor anchor = AutoAnchor.getAutoAnchor();
         if (anchor != null) yaw = anchor.headYaw(yaw);
-        AutoCrystal crystal = AutoCrystal.getAutoCrystal();
+        dev.zenoware.module.CrystalDriver crystal = AutoCrystal.driver();
         if (crystal != null) yaw = crystal.headYaw(yaw);
         return yaw;
     }

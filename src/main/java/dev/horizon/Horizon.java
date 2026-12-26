@@ -61,7 +61,7 @@ public class Horizon implements ClientModInitializer {
         ModuleManager mm = Zenoware.getInstance().getModuleManager();
         moduleList = new ModuleList();
         targetHud = new TargetHud();
-        mm.register(new AutoCrystal(), new AutoAnchor(), new AutoKit(), new AutoTotem(), new MCFriend(),
+        mm.register(new AutoCrystal(), new dev.zenoware.module.AutoCrystalV2(), new AutoAnchor(), new AutoKit(), new AutoTotem(), new MCFriend(),
             moduleList, targetHud, new Fullbright(), new BaseFinder(), new FakePlayer(), new CustomFov(), new BlockOverlay(), new CsKnife(), new KillAura(),
             new MoveFix(), new KeepSprint(), new Speed(), new AutoBuff());
         mm.register(new dev.horizon.modules.KeyPearl(), new dev.horizon.modules.FeetPlace(), new dev.horizon.modules.SpeedMine(),

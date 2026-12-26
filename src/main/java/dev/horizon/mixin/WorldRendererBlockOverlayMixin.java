@@ -40,6 +40,8 @@ public abstract class WorldRendererBlockOverlayMixin {
     private void horizon$speedMine(CallbackInfo ci) {
         try (GizmoDrawing.CollectorScope scope = MinecraftClient.getInstance().newGizmoScope()) {
             dev.horizon.modules.SpeedMine.renderWorld();
+            dev.zenoware.module.AutoCrystalV2 crystal = dev.zenoware.module.AutoCrystalV2.active();
+            if (crystal != null) crystal.renderWorld(MinecraftClient.getInstance().gameRenderer.getCamera());
         }
     }
 

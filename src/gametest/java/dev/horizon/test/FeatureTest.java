@@ -50,12 +50,50 @@ public class FeatureTest implements FabricClientGameTest {
             cmd("difficulty peaceful");
             ctx.waitTicks(30);
             gy = ctx.computeOnClient(mc -> (int) Math.round(mc.player.getY()));
-            totem();
-            pearl();
-            feet();
-            mine();
-            cameras();
+            crystal("AutoCrystalV2", 0);
+            crystal("AutoCrystal", 30);
         }
+    }
+
+    private int crystals() {
+        return ctx.computeOnClient(mc -> mc.player.getInventory().getStack(0).getCount());
+    }
+
+    private void crystal(String name, int z) {
+        cmd("kill @e[type=end_crystal]");
+        cmd("clear @a");
+        tp(0.5, gy, z + 0.5);
+        cmd("fill -6 " + (gy - 1) + " " + (z - 6) + " 6 " + (gy - 1) + " " + (z + 8) + " obsidian");
+        cmd("item replace entity @a armor.chest with netherite_chestplate");
+        cmd("item replace entity @a armor.head with netherite_helmet");
+        cmd("item replace entity @a armor.legs with netherite_leggings");
+        cmd("item replace entity @a armor.feet with netherite_boots");
+        cmd("item replace entity @a hotbar.0 with end_crystal 64");
+        cmd("item replace entity @a weapon.offhand with totem_of_undying");
+        ctx.waitTicks(10);
+        on("FakePlayer");
+        ctx.waitTicks(10);
+        tp(0.5, gy, z + 3.5);
+        ctx.runOnClient(mc -> {
+            mc.player.getInventory().setSelectedSlot(0);
+            mc.player.setYaw(180);
+            mc.player.setPitch(35);
+        });
+        on(name);
+        String other = name.equals("AutoCrystal") ? "AutoCrystalV2" : "AutoCrystal";
+        System.out.println("FEAT " + name + " otherOff=" + ctx.computeOnClient(mc -> !module(other).isEnabled()));
+        for (int i = 0; i < 6; i++) {
+            ctx.waitTicks(10);
+            System.out.println("FEAT " + name + " t=" + (i + 1) * 10 + " crystalsLeft=" + crystals() + " targets=" + ctx.computeOnClient(mc -> {
+                StringBuilder b = new StringBuilder();
+                for (var p : mc.world.getPlayers()) if (p != mc.player) b.append(String.format("hp%.1f ", p.getHealth() + p.getAbsorptionAmount()));
+                return b.toString();
+            }) + " selfHp=" + ctx.computeOnClient(mc -> mc.player.getHealth()));
+        }
+        ctx.takeScreenshot(name);
+        off(name);
+        off("FakePlayer");
+        ctx.waitTicks(10);
     }
 
     private void totem() {
