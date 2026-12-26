@@ -42,7 +42,7 @@ public final class MovementFix {
         if (AutoTotem.isLocked() || dev.horizon.modules.CameraModules.FREE_CAM.isRuntimeActive()) {
             PlayerInput in = p.input.playerInput;
             // Shift may stay held, even while the inventory is open and vanilla has released the keys
-            boolean sneak = in.sneak() || (AutoTotem.isLocked() && sneakHeld());
+            boolean sneak = AutoTotem.isLocked() && (in.sneak() || sneakHeld());
             p.input.playerInput = new PlayerInput(false, false, false, false, false, sneak, false);
             setMove(p.input, Vec2f.ZERO);
             p.setSprinting(false);
