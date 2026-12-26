@@ -100,6 +100,25 @@ public class FeatureTest implements FabricClientGameTest {
                 return b.toString();
             }) + " selfHp=" + ctx.computeOnClient(mc -> mc.player.getHealth()));
         }
+        System.out.println("FEAT " + name + " diag " + ctx.computeOnClient(mc -> {
+            Module m = module(name);
+            StringBuilder b = new StringBuilder("active=" + m.isRuntimeActive() + " canAct=" + dev.zenoware.InteractionCoordinator.canAct()
+                + " owner=" + dev.zenoware.ViewController.getOwner() + " ");
+            for (var f : m.getClass().getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                Class<?> k = f.getType();
+                if (k != String.class && !k.isPrimitive() && !k.getName().contains("Snapshot")) continue;
+                try {
+                    f.setAccessible(true);
+                    b.append(f.getName()).append('=').append(f.get(m)).append("; ");
+                } catch (Exception e) {
+                    b.append(f.getName()).append("?; ");
+                }
+            }
+            for (var p : mc.world.getPlayers()) if (p != mc.player) b.append(" dist=").append(p.distanceTo(mc.player)).append(" y=").append(p.getY()).append('/').append(mc.player.getY());
+            b.append(" floor=").append(mc.world.getBlockState(mc.player.getBlockPos().down().south(2)).getBlock());
+            return b.toString();
+        }));
         ctx.takeScreenshot(name);
         off(name);
         off("FakePlayer");
