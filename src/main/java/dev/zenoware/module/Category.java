@@ -4,7 +4,8 @@ public enum Category {
     COMBAT("Combat"),
     VISUAL("Visual"),
     BASEFINDER("Base Finder"),
-    PLAYER("Player");
+    PLAYER("Player"),
+    MOVEMENT("Movement");
 
     public final String displayName;
 

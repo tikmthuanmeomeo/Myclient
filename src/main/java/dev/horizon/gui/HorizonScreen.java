@@ -28,8 +28,8 @@ import org.lwjgl.glfw.GLFW;
 
 /** Click GUI: one vertical list, Combat on top, then Visual, Base Finder and Color. Right click opens a module's settings. */
 public class HorizonScreen extends Screen {
-    private static final String[] PAGES = {"Combat", "Visual", "Base Finder", "Colors"};
-    private static final int COLOR_PAGE = 3;
+    private static final String[] PAGES = {"Combat", "Visual", "Base Finder", "Movement", "Colors"};
+    private static final int COLOR_PAGE = 4;
     private static final int[][] ACCENT_PRESETS = {
         {140, 100, 255}, {70, 140, 255}, {60, 210, 230}, {80, 220, 120},
         {240, 200, 60}, {255, 140, 60}, {255, 80, 90}, {255, 110, 200}
@@ -44,7 +44,7 @@ public class HorizonScreen extends Screen {
     private static final Identifier F_SECTION = Identifier.of("horizon", "section");
 
     private static final Set<Module> EXPANDED = new HashSet<>();
-    private static final double[] SCROLL = new double[4];
+    private static final double[] SCROLL = new double[5];
     private static int page;
     private final Map<Module, Float> hover = new HashMap<>();
     private final Map<Object, Float> anim = new HashMap<>();
@@ -184,7 +184,7 @@ public class HorizonScreen extends Screen {
         text(ctx, "Version 1.0", px + 44, py + 26, Theme.subText(), F_SECTION);
         text(ctx, "MODULES", px + 14, py + 54, Theme.subText(), F_SECTION);
         int ny = py + 68;
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 4; i++) {
             drawNav(ctx, i, px + 8, ny, sb - 16, mx, my);
             ny += 24;
         }
@@ -259,7 +259,7 @@ public class HorizonScreen extends Screen {
     }
 
     private List<Module> modulesFor(int idx) {
-        Category c = idx == 0 ? Category.COMBAT : idx == 1 ? Category.VISUAL : Category.BASEFINDER;
+        Category c = idx == 0 ? Category.COMBAT : idx == 1 ? Category.VISUAL : idx == 2 ? Category.BASEFINDER : Category.MOVEMENT;
         List<Module> out = new ArrayList<>();
         for (Module m : Zenoware.getInstance().getModuleManager().all()) {
             if (m.getCategory() == c) out.add(m);

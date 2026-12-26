@@ -40,6 +40,11 @@ public final class MovementFix {
             p.setSprinting(false);
             return;
         }
+        if (dev.horizon.modules.KillAura.wantsNoSprint()) {
+            PlayerInput in = p.input.playerInput;
+            p.input.playerInput = new PlayerInput(in.forward(), in.backward(), in.left(), in.right(), in.jump(), in.sneak(), false);
+            p.setSprinting(false);
+        }
         ViewController.Owner o = ViewController.getOwner();
         if (o != ViewController.Owner.AUTOANCHOR && o != ViewController.Owner.AUTOCRYSTAL
             && !(o == ViewController.Owner.AURA && dev.horizon.modules.KillAura.movesWithCamera())) return;

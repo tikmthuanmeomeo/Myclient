@@ -13,6 +13,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.tag.ItemTags;
@@ -46,6 +47,11 @@ public final class KillAura extends Module {
     private final BooleanSetting players = addSetting(new BooleanSetting("Players", "Attack players", true));
     private final BooleanSetting mobs = addSetting(new BooleanSetting("Mobs", "Attack mobs", false));
 
+    private final BooleanSetting smartCrit = addSetting(new BooleanSetting("Smart Crit", "While jumping, only hit on the way down so the hit is a crit", false));
+    private final BooleanSetting backTrack = addSetting(new BooleanSetting("BackTrack", "Delays the target's movement so it stays where it was a moment ago", false));
+    private final NumberSetting backTrackDelay = addSetting(new NumberSetting("BackTrack Delay", "Milliseconds the target is held back", 250.0, 0.0, 1000.0, 50.0));
+
+    private boolean noSprint;
     private final Random random = new Random();
     private long nextHit;
     private boolean holdingView;
@@ -54,12 +60,20 @@ public final class KillAura extends Module {
 
     /** True while the Visible mode holds the head: keys must then move relative to the camera, not to the target. */
     public static boolean movesWithCamera() {
-        return instance != null && instance.holdingView && instance.isEnabled() && instance.rotation.is(VISIBLE);
+        if (instance == null || !instance.holdingView || !instance.isEnabled()) return false;
+        Boolean free = MoveFix.freeMode();
+        return free != null ? free : instance.rotation.is(VISIBLE);
+    }
+
+    /** True while Smart Crit is falling towards a hit: sprinting would cancel the crit. */
+    public static boolean wantsNoSprint() {
+        return instance != null && instance.isEnabled() && instance.noSprint;
     }
 
     public KillAura() {
         super("KillAura", "Attacks the nearest target", Category.COMBAT, -1);
         instance = this;
+        this.backTrackDelay.visibleWhen(this.backTrack::getValue);
         this.minCps.visibleWhen(() -> this.hitMode.is(CLICKS));
         this.maxCps.visibleWhen(() -> this.hitMode.is(CLICKS));
         for (NumberSetting speed : new NumberSetting[]{this.yawMin, this.yawMax, this.pitchMin, this.pitchMax}) {
@@ -74,23 +88,29 @@ public final class KillAura extends Module {
 
     @Override
     public void onDisable() {
+        this.noSprint = false;
+        BackTrack.releaseAll();
         this.restoreView();
     }
 
     @Override
     public void onTick() {
+        this.noSprint = false;
         MinecraftClient mc = MinecraftClient.getInstance();
         ClientPlayerEntity player = mc.player;
         if (player == null || mc.world == null || mc.interactionManager == null) return;
         if (mc.currentScreen != null || !player.isAlive() || player.isSpectator()) {
+            BackTrack.releaseAll();
             this.restoreView();
             return;
         }
         if (this.onlySword.getValue() && !player.getMainHandStack().isIn(ItemTags.SWORDS)) {
+            BackTrack.releaseAll();
             this.releaseSmoothly(player);
             return;
         }
         LivingEntity target = this.findTarget(mc);
+        BackTrack.update(this.backTrack.getValue() ? target : null, this.backTrackDelay.getValue().longValue());
         if (target == null) {
             this.releaseSmoothly(player);
             return;
@@ -104,7 +124,7 @@ public final class KillAura extends Module {
         this.holdingView = true;
         // attack with the rotation the server already has (set and sent last tick), then turn for the next one
         if (!player.isUsingItem() && this.aimedAt(player, target)) {
-            this.tryAttack(mc, player, target);
+            if (this.critReady(mc, player)) this.tryAttack(mc, player, target);
         }
         Box box = target.getBoundingBox();
         if (this.rotation.is(HVH)) {
@@ -113,6 +133,23 @@ public final class KillAura extends Module {
         } else {
             turn(player, aimPoint(player.getEyePos(), box), VISIBLE_TURN, VISIBLE_TURN);
         }
+    }
+
+    /** On the ground without jumping: hit normally. Jumping or airborne: wait for the falling part. */
+    private boolean critReady(MinecraftClient mc, ClientPlayerEntity player) {
+        if (!this.smartCrit.getValue()) return true;
+        // no crit is possible in these states, so do not hold the hit back
+        if (player.getAbilities().flying || player.isTouchingWater() || player.isInLava() || player.isClimbing()
+            || player.hasVehicle() || player.isGliding() || player.hasStatusEffect(StatusEffects.BLINDNESS)) return true;
+        if (player.isOnGround()) return !mc.options.jumpKey.isPressed();
+        if (player.getVelocity().y > 0.1) return false;
+        // one tick ahead: the server has to hear that sprinting stopped before the hit
+        this.noSprint = true;
+        if (player.isSprinting()) {
+            player.setSprinting(false);
+            return false;
+        }
+        return player.getVelocity().y < 0.0 && player.fallDistance > 0.0;
     }
 
     private float speed(NumberSetting min, NumberSetting max) {

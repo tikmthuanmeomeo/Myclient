@@ -9,6 +9,10 @@ import dev.horizon.modules.FakePlayer;
 import dev.horizon.modules.KillAura;
 import dev.horizon.modules.Fullbright;
 import dev.horizon.modules.AutoKit;
+import dev.horizon.modules.AutoBuff;
+import dev.horizon.modules.KeepSprint;
+import dev.horizon.modules.MoveFix;
+import dev.horizon.modules.Speed;
 import dev.horizon.modules.AutoTotem;
 import dev.horizon.modules.ModuleList;
 import dev.horizon.modules.TargetHud;
@@ -65,7 +69,8 @@ public class Horizon implements ClientModInitializer {
         moduleList = new ModuleList();
         targetHud = new TargetHud();
         mm.register(new AutoCrystal(), new AutoAnchor(), new AutoKit(), new AutoTotem(), new MCFriend(),
-            moduleList, targetHud, new Fullbright(), new BaseFinder(), new FakePlayer(), new CustomFov(), new BlockOverlay(), new CsKnife(), new KillAura());
+            moduleList, targetHud, new Fullbright(), new BaseFinder(), new FakePlayer(), new CustomFov(), new BlockOverlay(), new CsKnife(), new KillAura(),
+            new MoveFix(), new KeepSprint(), new Speed(), new AutoBuff());
         Config.load();
         if (!moduleList.isEnabled() && !java.nio.file.Files.exists(
                 net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("horizon.properties"))) {
@@ -75,6 +80,7 @@ public class Horizon implements ClientModInitializer {
     }
 
     private void tick(MinecraftClient mc) {
+        dev.horizon.modules.BackTrack.tick();
         if (mc.getWindow() == null) return;
         long handle = mc.getWindow().getHandle();
         boolean down = GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;

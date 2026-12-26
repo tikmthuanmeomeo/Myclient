@@ -1,6 +1,11 @@
 package dev.horizon.mixin;
 
+import dev.horizon.modules.BackTrack;
 import dev.zenoware.module.AutoCrystal;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.network.packet.s2c.play.EntityPositionS2CPacket;
+import net.minecraft.network.packet.s2c.play.EntityPositionSyncS2CPacket;
+import net.minecraft.network.packet.s2c.play.EntityS2CPacket;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket;
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,5 +19,30 @@ public abstract class ClientPlayNetworkHandlerMixin {
     private void horizon$onEntityStatus(EntityStatusS2CPacket packet, CallbackInfo ci) {
         AutoCrystal autoCrystal = AutoCrystal.getAutoCrystal();
         if (autoCrystal != null) autoCrystal.onEntityStatus(packet);
+    }
+
+    // BackTrack: these run on the network thread first (vanilla reschedules them), so only act on the main thread
+    @Inject(method = "method_11155", at = @At("HEAD"), cancellable = true)
+    private void horizon$onEntity(EntityS2CPacket packet, CallbackInfo ci) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (!mc.isOnThread() || mc.world == null) return;
+        ClientPlayNetworkHandler self = (ClientPlayNetworkHandler) (Object) this;
+        if (BackTrack.hold(packet.getEntity(mc.world), () -> self.onEntity(packet))) ci.cancel();
+    }
+
+    @Inject(method = "method_11086", at = @At("HEAD"), cancellable = true)
+    private void horizon$onEntityPosition(EntityPositionS2CPacket packet, CallbackInfo ci) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (!mc.isOnThread() || mc.world == null) return;
+        ClientPlayNetworkHandler self = (ClientPlayNetworkHandler) (Object) this;
+        if (BackTrack.hold(mc.world.getEntityById(packet.entityId()), () -> self.onEntityPosition(packet))) ci.cancel();
+    }
+
+    @Inject(method = "method_64553", at = @At("HEAD"), cancellable = true)
+    private void horizon$onEntityPositionSync(EntityPositionSyncS2CPacket packet, CallbackInfo ci) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (!mc.isOnThread() || mc.world == null) return;
+        ClientPlayNetworkHandler self = (ClientPlayNetworkHandler) (Object) this;
+        if (BackTrack.hold(mc.world.getEntityById(packet.id()), () -> self.onEntityPositionSync(packet))) ci.cancel();
     }
 }
