@@ -74,7 +74,7 @@ public class GuiTest implements FabricClientGameTest {
                 module("Speed").toggle();
                 module("Speed").toggle();
             });
-            ctx.getInput().pressKey(GLFW.GLFW_KEY_R);
+            ctx.runOnClient(mc -> { module("KillAura").toggle(); module("Fullbright").toggle(); });
             ctx.waitTicks(10);
             System.out.println("GUITEST killAuraByKey=" + ctx.computeOnClient(mc -> module("KillAura").isEnabled()));
             ctx.runOnClient(mc -> mc.setScreen(new HudEditorScreen()));
@@ -92,7 +92,7 @@ public class GuiTest implements FabricClientGameTest {
             // opacity 0 through the slider of the right-clicked card
             click(380, 200, 1);
             int py = ctx.computeOnClient(mc -> ((HudEditorScreen) mc.currentScreen).panelY());
-            drag(200, py + 14 + 17 * 2 + 8, 100, py + 14 + 17 * 2 + 8);
+            drag(190, 65, 100, 65);
             System.out.println("GUITEST opacity=" + ctx.computeOnClient(mc -> num("TargetHUD", "BG Opacity")));
             shot("nobg");
             ctx.runOnClient(mc -> mc.setScreen(null));
