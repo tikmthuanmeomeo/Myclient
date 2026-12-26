@@ -59,7 +59,7 @@ public class GuiTest implements FabricClientGameTest {
 
             click(30, 196, 0);
             screen("afterHudClick");
-            for (int i = 0; i < 10; i++) click(100, 48 + 17 * i, 0);
+            for (int i = 0; i < 10; i++) click(110, 48 + 17 * i, 0);
             ctx.waitTicks(30);
             ctx.runOnClient(mc -> {
                 for (HudModule h : HudEditorScreen.elements()) {
@@ -67,6 +67,15 @@ public class GuiTest implements FabricClientGameTest {
                 }
             });
             shot("editor");
+            ctx.runOnClient(mc -> {
+                var list = HudEditorScreen.elements();
+                for (int a = 0; a < list.size(); a++) for (int b = a + 1; b < list.size(); b++) {
+                    HudModule p = list.get(a), q = list.get(b);
+                    if (p.isEnabled() && q.isEnabled() && p.x() < q.x() + q.width() && q.x() < p.x() + p.width()
+                        && p.y() < q.y() + q.height() && q.y() < p.y() + p.height())
+                        System.out.println("GUITEST overlap " + p.getName() + " / " + q.getName());
+                }
+            });
             // right click Module List row: its options appear
             click(100, 48, 1);
             shot("options");

@@ -242,7 +242,7 @@ public class HorizonScreen extends Screen {
         }
 
         tipNow = binding != null ? "Press a key for " + binding.getName() + "  (Esc = cancel, Del = clear)"
-            : hoverTip.isEmpty() ? "Left: toggle   Right: settings   Middle: bind" : hoverTip;
+            : !hoverTip.isEmpty() ? hoverTip : page == COLOR_PAGE ? "" : "Left: toggle   Right: settings   Middle: bind";
         text(ctx, fit(tipNow, body), mx0 + 2, py + ph - 13, Theme.subText());
     }
 

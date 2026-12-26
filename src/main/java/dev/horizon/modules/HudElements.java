@@ -68,7 +68,7 @@ public final class HudElements {
         @Override protected int measureWidth(MinecraftClient mc) { return 9 * 18 + 6; }
         @Override protected int measureHeight(MinecraftClient mc) { return 3 * 18 + 6; }
         @Override protected int defaultX(int sw, int w) { return sw - w - 4; }
-        @Override protected int defaultY(int sh, int h) { return sh - h - 30; }
+        @Override protected int defaultY(int sh, int h) { return sh * 3 / 10; }
 
         @Override
         protected void draw(DrawContext ctx, MinecraftClient mc, int x, int y) {
@@ -96,8 +96,8 @@ public final class HudElements {
 
         @Override protected int measureWidth(MinecraftClient mc) { return 44; }
         @Override protected int measureHeight(MinecraftClient mc) { return 20; }
-        @Override protected int defaultX(int sw, int w) { return sw / 2 + 96; }
-        @Override protected int defaultY(int sh, int h) { return sh - 68 + slot * 22; }
+        @Override protected int defaultX(int sw, int w) { return 4; }
+        @Override protected int defaultY(int sh, int h) { return 56 + slot * 22; }
 
         @Override
         protected void draw(DrawContext ctx, MinecraftClient mc, int x, int y) {

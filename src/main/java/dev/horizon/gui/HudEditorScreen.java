@@ -69,7 +69,7 @@ public class HudEditorScreen extends Screen {
     @Override
     protected void init() {
         if (panelX < 0) {
-            panelX = width / 4 - PANEL_W / 2;
+            panelX = 74;
             panelY = (height - panelHeight()) / 2;
         }
         clampPanel();
