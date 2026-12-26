@@ -77,8 +77,8 @@ public class GuiTest implements FabricClientGameTest {
             click(380, 200, 1);
             shot("options");
             double[] old = ctx.computeOnClient(mc -> new double[]{num("TargetHUD", "Opacity"), num("TargetHUD", "Scale"), hud("TargetHUD").width()});
-            drag(198, 82, 150, 82);
-            drag(150, 116, 190, 116);
+            drag(198, 68, 160, 68);
+            drag(150, 100, 185, 100);
             ctx.waitTicks(10);
             System.out.println("GUITEST sliders opacity " + old[0] + "->" + ctx.computeOnClient(mc -> num("TargetHUD", "Opacity"))
                 + " scale " + old[1] + "->" + ctx.computeOnClient(mc -> num("TargetHUD", "Scale"))

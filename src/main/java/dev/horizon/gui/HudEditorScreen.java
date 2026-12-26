@@ -20,7 +20,7 @@ import org.lwjgl.glfw.GLFW;
 
 /** HUD editor: a vertical checkbox list; enabled elements are drawn by the HUD itself and can be dragged. */
 public class HudEditorScreen extends Screen {
-    public static final int PANEL_W = 134, HANDLE_H = 14, ROW_H = 17, SLIDER_X = 66;
+    public static final int PANEL_W = 134, HANDLE_H = 14, ROW_H = 17, SLIDER_X = 66, HINT_H = 14;
     private static int panelX = -1, panelY = -1;
 
     private boolean movingPanel;
@@ -58,7 +58,7 @@ public class HudEditorScreen extends Screen {
     }
 
     private int rowHeight() {
-        return Math.min(ROW_H, Math.max(11, (height - HANDLE_H - 4) / Math.max(1, rows().size())));
+        return Math.min(ROW_H, Math.max(11, (height - HINT_H - HANDLE_H - 4) / Math.max(1, rows().size())));
     }
 
     private int panelHeight() {
@@ -79,7 +79,7 @@ public class HudEditorScreen extends Screen {
 
     private void clampPanel() {
         panelX = Math.max(0, Math.min(width - PANEL_W, panelX));
-        panelY = Math.max(0, Math.min(height - panelHeight(), panelY));
+        panelY = Math.max(Math.min(HINT_H, height - panelHeight()), Math.min(height - panelHeight(), panelY));
     }
 
     @Override
