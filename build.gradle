@@ -39,3 +39,36 @@ java {
     targetCompatibility = JavaVersion.VERSION_21
     
 }
+
+// temporary: headless in-game Speed test, only on the speed-test branch
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "horizon-test"
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+    }
+}
+def remapTest = tasks.register("remapTestJar", net.fabricmc.loom.task.RemapJarTask) {
+    dependsOn("gametestJar")
+    inputFile = tasks.named("gametestJar").flatMap { it.archiveFile }
+    classpath.from(sourceSets.gametest.compileClasspath)
+    archiveClassifier = "testmod-remapped"
+    addNestedDependencies = false
+}
+tasks.register("gametestJar", Jar) {
+    from(sourceSets.gametest.output)
+    archiveClassifier = "testmod"
+    destinationDirectory = layout.buildDirectory.dir("devlibs")
+}
+remapTest.configure { destinationDirectory = layout.buildDirectory.dir("testlibs") }
+dependencies {
+    productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+}
+tasks.register("speedTest", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    mods.from(remapTest)
+    jvmArgs.add("-Dfabric.client.gametest")
+    useXVFB = true
+}
+tasks.named("build") { finalizedBy("speedTest") }
