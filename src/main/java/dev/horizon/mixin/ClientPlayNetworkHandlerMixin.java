@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ClientPlayNetworkHandlerMixin {
     @Inject(method = "method_11148", at = @At("TAIL"))
     private void horizon$onEntityStatus(EntityStatusS2CPacket packet, CallbackInfo ci) {
-        AutoCrystal autoCrystal = AutoCrystal.getAutoCrystal();
+        dev.zenoware.module.CrystalDriver autoCrystal = AutoCrystal.driver();
         if (autoCrystal != null) autoCrystal.onEntityStatus(packet);
 
         // a totem pop with a container open: the server does not resend the off hand, so remember that it is gone
@@ -58,5 +58,11 @@ public abstract class ClientPlayNetworkHandlerMixin {
     @Inject(method = "method_11079", at = @At("TAIL"), require = 1)
     private void horizon$onWorldTime(WorldTimeUpdateS2CPacket packet, CallbackInfo ci) {
         dev.horizon.modules.TpsTracker.onWorldTime(packet.time());
+    }
+
+    @Inject(method = "method_11112", at = @At("TAIL"), require = 1)
+    private void horizon$onEntitySpawn(net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket packet, CallbackInfo ci) {
+        dev.zenoware.module.CrystalDriver driver = AutoCrystal.driver();
+        if (driver != null) driver.onEntitySpawn(packet);
     }
 }

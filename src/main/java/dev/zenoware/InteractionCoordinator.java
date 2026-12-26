@@ -363,7 +363,7 @@ public final class InteractionCoordinator {
     public static void tick() {
         InteractionCoordinator.syncTick();
         if (InteractionCoordinator.canAct()) {
-            AutoCrystal autoCrystal = AutoCrystal.getAutoCrystal();
+            dev.zenoware.module.CrystalDriver autoCrystal = AutoCrystal.driver();
             if (autoCrystal != null) {
                 autoCrystal.tick();
             }

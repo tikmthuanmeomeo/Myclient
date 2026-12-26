@@ -12,4 +12,7 @@ public interface InteractionManagerAccessor {
 
     @Accessor("field_3715")
     float horizon$breakingProgress();
+
+    @Accessor("field_3721")
+    void horizon$setLastSelectedSlot(int slot);
 }
