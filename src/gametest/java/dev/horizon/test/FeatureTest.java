@@ -16,6 +16,7 @@ public class FeatureTest implements FabricClientGameTest {
     private ClientGameTestContext ctx;
     private TestSingleplayerContext sp;
     private int gy;
+    private boolean silent;
 
     private static Module module(String name) {
         for (Module m : Zenoware.getInstance().getModuleManager().all()) if (m.getName().equals(name)) return m;
@@ -51,7 +52,8 @@ public class FeatureTest implements FabricClientGameTest {
             ctx.waitTicks(30);
             gy = ctx.computeOnClient(mc -> (int) Math.round(mc.player.getY()));
             crystal("AutoCrystal V2", 0);
-            crystal("AutoCrystal", 30);
+            silent = true;
+            crystal("AutoCrystal V2", 30);
         }
     }
 
@@ -86,7 +88,13 @@ public class FeatureTest implements FabricClientGameTest {
             // the headless test window never has focus, both crystal modules require it
             mc.onWindowFocusChanged(true);
             System.out.println("FEAT focused=" + mc.isWindowFocused());
-            mc.player.getInventory().setSelectedSlot(0);
+            // second run: hold another slot and let V2 swap silently
+            mc.player.getInventory().setSelectedSlot(silent ? 4 : 0);
+            if (silent) {
+                for (var st : module(name).getSettings()) {
+                    if (st.getName().equals("Auto Swap") && st instanceof dev.zenoware.module.ModeSetting m) m.setValue("Silent");
+                }
+            }
             mc.player.setYaw(0);
             mc.player.setPitch(35);
         });
@@ -99,7 +107,7 @@ public class FeatureTest implements FabricClientGameTest {
                 StringBuilder b = new StringBuilder();
                 for (var p : mc.world.getPlayers()) if (p != mc.player) b.append(String.format("hp%.1f ", p.getHealth() + p.getAbsorptionAmount()));
                 return b.toString();
-            }) + " selfHp=" + ctx.computeOnClient(mc -> mc.player.getHealth()));
+            }) + " slot=" + ctx.computeOnClient(mc -> mc.player.getInventory().getSelectedSlot()) + " selfHp=" + ctx.computeOnClient(mc -> mc.player.getHealth()));
         }
         System.out.println("FEAT " + name + " diag " + ctx.computeOnClient(mc -> {
             Module m = module(name);
