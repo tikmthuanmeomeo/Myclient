@@ -18,6 +18,7 @@ import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
 import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.util.Hand;
 import net.minecraft.util.PlayerInput;
+import net.minecraft.util.math.Vec3d;
 
 /** Speed with the CatLean modes that still had logic in its source: Strict Strafe, Grim Entity, Firework. */
 public final class Speed extends Module {
@@ -35,6 +36,8 @@ public final class Speed extends Module {
     private double speed = BASE;
     private int stage = 1;
     private int cooldown;
+    // Strict Strafe: horizontal step for this tick, applied when the player actually moves
+    private static Vec3d step;
 
     public Speed() {
         super("Speed", "Move faster", Category.MOVEMENT, -1);
@@ -48,10 +51,26 @@ public final class Speed extends Module {
         this.speed = BASE;
         this.stage = 1;
         this.cooldown = 0;
+        step = null;
+    }
+
+    @Override
+    public void onDisable() {
+        step = null;
+    }
+
+    /** Replaces the horizontal movement, so the vanilla jump boost and acceleration are not added on top. */
+    public static Vec3d adjust(ClientPlayerEntity p, Vec3d movement) {
+        Vec3d s = step;
+        if (s == null) return movement;
+        step = null;
+        p.setVelocity(s.x, p.getVelocity().y, s.z);
+        return new Vec3d(s.x, movement.y, s.z);
     }
 
     @Override
     public void onTick() {
+        step = null;
         MinecraftClient mc = MinecraftClient.getInstance();
         ClientPlayerEntity p = mc.player;
         if (p == null || mc.world == null || mc.interactionManager == null || p.input == null) return;
@@ -109,7 +128,7 @@ public final class Speed extends Module {
         }
         this.speed = Math.max(base, Math.min(this.speed, cap));
         if (p.horizontalCollision) this.speed = base;
-        p.setVelocity(x * this.speed, p.getVelocity().y, z * this.speed);
+        step = new Vec3d(x * this.speed, 0.0, z * this.speed);
     }
 
     /** Puts an elytra on, starts gliding, fires a hotbar or offhand rocket and puts the chestplate back. */
