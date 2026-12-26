@@ -2,13 +2,14 @@ package dev.horizon.modules;
 
 import dev.zenoware.module.Category;
 import dev.zenoware.module.Module;
+import dev.zenoware.module.NumberSetting;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.Perspective;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
-/** Smooth Camera, Free Cam and Free Look: one switch each, no settings. */
+/** Smooth Camera, Free Cam and Free Look. */
 public final class CameraModules {
     public static final Smooth SMOOTH = new Smooth();
     public static final FreeCam FREE_CAM = new FreeCam();
@@ -38,6 +39,12 @@ public final class CameraModules {
         public void onDisable() {
             MinecraftClient mc = MinecraftClient.getInstance();
             if (before != null) mc.options.setPerspective(before);
+        }
+
+        @Override
+        public void onTick() {
+            MinecraftClient mc = MinecraftClient.getInstance();
+            if (mc.options.getPerspective().isFirstPerson()) mc.options.setPerspective(Perspective.THIRD_PERSON_BACK);
         }
 
         public void turn(double dx, double dy) {
@@ -87,39 +94,68 @@ public final class CameraModules {
     }
 
     public static final class Smooth extends Module {
-        private Vec3d pos;
-        private float yaw, pitch;
+        private final NumberSetting lookSpeed = addSetting(new NumberSetting("Look Speed", "How quickly the camera follows you; higher is snappier", 16.0, 1.0, 30.0, 1.0));
+        private final NumberSetting f5Speed = addSetting(new NumberSetting("F5 Speed", "Speed of the glide when you change view", 8.0, 1.0, 20.0, 1.0));
+        private final NumberSetting pearlSpeed = addSetting(new NumberSetting("Pearl Speed", "Speed of the glide after a pearl or other teleport", 6.0, 1.0, 20.0, 1.0));
+
+        // the camera that follows normally, plus what is left of a view change or teleport glide
+        private Vec3d follow, lastWanted, shown, offset = Vec3d.ZERO;
+        private float yaw, pitch, yawOffset, pitchOffset;
+        private Perspective perspective;
+        private Object world;
+        private double glideSpeed;
         private long last;
 
-        private Smooth() { super("Smooth Camera", "Soft, cinematic camera movement", Category.VISUAL, -1); }
+        private Smooth() { super("Smooth Camera", "Soft camera, F5 and pearl glide", Category.VISUAL, -1); }
 
         @Override
         public void onEnable() {
-            pos = null;
+            follow = null;
         }
 
         /** Eases towards the wanted camera; returns {yaw, pitch} and the position through {@link #position()}. */
-        public float[] ease(Vec3d wantedPos, float wantedYaw, float wantedPitch) {
+        public float[] ease(Vec3d wanted, float wantedYaw, float wantedPitch) {
+            MinecraftClient mc = MinecraftClient.getInstance();
             long now = System.nanoTime();
-            double dt = Math.min(0.25, (now - last) / 1e9);
+            double dt = Math.min(0.1, (now - last) / 1e9);
             last = now;
-            // jump straight there after a teleport or a pause
-            if (pos == null || pos.squaredDistanceTo(wantedPos) > 64.0) {
-                pos = wantedPos;
+            Perspective view = mc.options.getPerspective();
+            // start fresh after a pause, a new world or an enormous jump
+            if (follow == null || world != mc.world || lastWanted.squaredDistanceTo(wanted) > 200.0 * 200.0) {
+                follow = wanted;
+                offset = Vec3d.ZERO;
                 yaw = wantedYaw;
                 pitch = wantedPitch;
-            } else {
-                double p = 1.0 - Math.exp(-dt * 14.0);
-                float r = (float) (1.0 - Math.exp(-dt * 18.0));
-                pos = pos.lerp(wantedPos, p);
-                yaw += MathHelper.wrapDegrees(wantedYaw - yaw) * r;
-                pitch += (wantedPitch - pitch) * r;
+                yawOffset = pitchOffset = 0;
+            } else if (view != perspective || lastWanted.squaredDistanceTo(wanted) > 9.0) {
+                // glide from where the camera is on screen to the new place
+                glideSpeed = view != perspective ? f5Speed.getValue() : pearlSpeed.getValue();
+                offset = shown.subtract(wanted);
+                follow = wanted;
+                if (view != perspective) {
+                    yawOffset = MathHelper.wrapDegrees(yaw + yawOffset - wantedYaw);
+                    pitchOffset = pitch + pitchOffset - wantedPitch;
+                    yaw = wantedYaw;
+                    pitch = wantedPitch;
+                }
             }
-            return new float[]{yaw, pitch};
+            double k = 1.0 - Math.exp(-dt * lookSpeed.getValue());
+            follow = follow.lerp(wanted, k);
+            yaw += MathHelper.wrapDegrees(wantedYaw - yaw) * (float) k;
+            pitch += (wantedPitch - pitch) * (float) k;
+            double keep = Math.exp(-dt * glideSpeed);
+            offset = offset.multiply(keep);
+            yawOffset *= (float) keep;
+            pitchOffset *= (float) keep;
+            shown = follow.add(offset);
+            lastWanted = wanted;
+            perspective = view;
+            world = mc.world;
+            return new float[]{yaw + yawOffset, pitch + pitchOffset};
         }
 
         public Vec3d position() {
-            return pos;
+            return shown;
         }
     }
 }

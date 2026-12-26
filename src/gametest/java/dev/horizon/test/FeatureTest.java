@@ -71,7 +71,7 @@ public class FeatureTest implements FabricClientGameTest {
         ctx.waitTicks(10);
         cmd("item replace entity @a weapon.offhand with air");
         Vec3d last = ctx.computeOnClient(mc -> mc.player.getEntityPos());
-        for (int i = 0; i < 60; i++) {
+        for (int i = 0; i < 24; i++) {
             ctx.waitTick();
             Vec3d now = ctx.computeOnClient(mc -> mc.player.getEntityPos());
             double moved = now.distanceTo(last);
@@ -161,6 +161,14 @@ public class FeatureTest implements FabricClientGameTest {
         return t;
     }
 
+    private String view() {
+        return ctx.computeOnClient(mc -> mc.options.getPerspective().name());
+    }
+
+    private String away() {
+        return ctx.computeOnClient(mc -> String.format("%.2f", mc.gameRenderer.getCamera().getCameraPos().distanceTo(mc.player.getEyePos())));
+    }
+
     private void cameras() {
         tp(0.5, gy, 20.5);
         on("Free Cam");
@@ -171,19 +179,33 @@ public class FeatureTest implements FabricClientGameTest {
         System.out.println("FEAT freecam " + ctx.computeOnClient(mc -> "playerMoved=" + mc.player.getEntityPos().distanceTo(start)
             + " cameraAway=" + mc.gameRenderer.getCamera().getCameraPos().distanceTo(mc.player.getEyePos())));
         off("Free Cam");
-        on("Free Look");
-        ctx.runOnClient(mc -> mc.player.changeLookDirection(600, 0));
-        ctx.waitTicks(5);
-        System.out.println("FEAT freelook " + ctx.computeOnClient(mc -> "playerYaw=" + mc.player.getYaw() + " camYaw=" + CameraModules.FREE_LOOK.yaw));
+        ctx.runOnClient(mc -> mc.setScreen(new dev.horizon.gui.HorizonScreen()));
+        ctx.runOnClient(mc -> module("Free Look").toggle());
+        ctx.waitTicks(3);
+        ctx.runOnClient(mc -> mc.setScreen(null));
+        ctx.waitTicks(3);
+        System.out.println("FEAT freelook view=" + view());
+        ctx.runOnClient(mc -> mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON));
+        ctx.waitTicks(3);
+        System.out.println("FEAT freelook afterF5=" + view());
         off("Free Look");
-        System.out.println("FEAT perspective=" + ctx.computeOnClient(mc -> mc.options.getPerspective().name()));
+        System.out.println("FEAT perspective=" + view());
         on("Smooth Camera");
-        ctx.waitTicks(5);
-        ctx.runOnClient(mc -> mc.player.setYaw(90));
+        ctx.waitTicks(10);
+        ctx.runOnClient(mc -> mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK));
         ctx.waitTick();
-        System.out.println("FEAT smooth camYaw=" + ctx.computeOnClient(mc -> mc.gameRenderer.getCamera().getYaw()));
-        ctx.waitTicks(30);
-        System.out.println("FEAT smooth settled=" + ctx.computeOnClient(mc -> mc.gameRenderer.getCamera().getYaw()));
+        System.out.println("FEAT f5 early=" + away());
+        ctx.waitTicks(40);
+        System.out.println("FEAT f5 late=" + away());
+        ctx.runOnClient(mc -> mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON));
+        ctx.waitTicks(40);
+        cmd("tp @a 0.5 " + gy + " 45.5 0 0");
+        for (int i = 0; i < 8; i++) {
+            ctx.waitTick();
+            System.out.println("FEAT tp t=" + i + " away=" + away());
+        }
+        ctx.waitTicks(40);
+        System.out.println("FEAT tp settled=" + away());
         off("Smooth Camera");
     }
 }
