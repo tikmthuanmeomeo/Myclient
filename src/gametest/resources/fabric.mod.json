@@ -1,2 +1,2 @@
 {"schemaVersion":1,"id":"horizon-test","version":"1.0.0","environment":"client",
- "entrypoints":{"fabric-client-gametest":["dev.horizon.test.SpeedTest"]}}
+ "entrypoints":{"fabric-client-gametest":["dev.horizon.test.GuiTest"]}}

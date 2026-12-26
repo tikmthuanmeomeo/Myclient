@@ -3,6 +3,7 @@ package dev.horizon.mixin;
 import dev.horizon.modules.BackTrack;
 import dev.zenoware.module.AutoCrystal;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.network.packet.s2c.play.WorldTimeUpdateS2CPacket;
 import net.minecraft.network.packet.s2c.play.EntityPositionS2CPacket;
 import net.minecraft.network.packet.s2c.play.EntityPositionSyncS2CPacket;
 import net.minecraft.network.packet.s2c.play.EntityS2CPacket;
@@ -44,5 +45,10 @@ public abstract class ClientPlayNetworkHandlerMixin {
         if (!mc.isOnThread() || mc.world == null) return;
         ClientPlayNetworkHandler self = (ClientPlayNetworkHandler) (Object) this;
         if (BackTrack.hold(mc.world.getEntityById(packet.id()), () -> self.onEntityPositionSync(packet))) ci.cancel();
+    }
+
+    @Inject(method = "method_11079", at = @At("TAIL"), require = 1)
+    private void horizon$onWorldTime(WorldTimeUpdateS2CPacket packet, CallbackInfo ci) {
+        dev.horizon.modules.TpsTracker.onWorldTime(packet.time());
     }
 }
