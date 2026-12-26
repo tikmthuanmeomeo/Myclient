@@ -3,9 +3,7 @@ package dev.horizon.modules;
 import dev.horizon.Theme;
 import dev.horizon.gui.Draw;
 import dev.zenoware.SharedRenderEffects;
-import dev.zenoware.module.Category;
 import dev.zenoware.module.ModeSetting;
-import dev.zenoware.module.Module;
 import java.util.Locale;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
@@ -18,7 +16,7 @@ import net.minecraft.item.ItemStack;
 import org.joml.Matrix3x2fStack;
 
 /** Target card: head, name, animated health bar, armor and distance of the last combat target. */
-public final class TargetHud extends Module {
+public final class TargetHud extends HudModule {
     private static final int W = 224, H = 72;
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     private static final EquipmentSlot[] HANDS = {EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND};
@@ -33,13 +31,13 @@ public final class TargetHud extends Module {
     private float ghost;
 
     public TargetHud() {
-        super("TargetHUD", "Show information about your last target", Category.VISUAL, -1);
+        super("TargetHUD", "TargetHUD", "Show information about your last target");
     }
 
-    @Override
-    protected boolean isInGame() {
-        return true;
-    }
+    @Override protected int measureWidth(MinecraftClient mc) { return W; }
+    @Override protected int measureHeight(MinecraftClient mc) { return H; }
+    @Override protected int defaultX(int sw, int w) { return Math.min((int) (sw * 0.55), sw - w - 4); }
+    @Override protected int defaultY(int sh, int h) { return Math.min((int) (sh * 0.62), sh - h - 4); }
 
     @Override
     public void onDisable() {
@@ -58,6 +56,7 @@ public final class TargetHud extends Module {
         return Math.max(5, a) << 24 | (color & 0xFFFFFF);
     }
 
+    @Override
     public void render(DrawContext ctx) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.options.hudHidden || mc.player == null || mc.world == null) {
@@ -65,7 +64,14 @@ public final class TargetHud extends Module {
             appear = 0f;
             return;
         }
+        super.render(ctx);
+    }
+
+    @Override
+    protected void draw(DrawContext ctx, MinecraftClient mc, int x, int y) {
         LivingEntity t = SharedRenderEffects.getLivingEntity();
+        // the editor shows yourself so the card can be seen and placed
+        if (editing() && t == null) t = mc.player;
         if (t != null && t.getEntityWorld() != mc.world) {
             shown = null;
             appear = 0f;
@@ -93,13 +99,11 @@ public final class TargetHud extends Module {
         if (ghost < hpAnim) ghost = hpAnim;
         else ghost += (hpAnim - ghost) * 0.05f;
 
-        int x = Math.min((int) (ctx.getScaledWindowWidth() * 0.55), ctx.getScaledWindowWidth() - W - 4);
-        int y = Math.min((int) (ctx.getScaledWindowHeight() * 0.62), ctx.getScaledWindowHeight() - H - 4);
-        y += Math.round((1f - ease(appear)) * 8f);
-        draw(ctx, mc, e, x, y);
+        if (editing()) appear = 1f;
+        card(ctx, mc, e, x, y + Math.round((1f - ease(appear)) * 8f));
     }
 
-    private void draw(DrawContext ctx, MinecraftClient mc, LivingEntity t, int x, int y) {
+    private void card(DrawContext ctx, MinecraftClient mc, LivingEntity t, int x, int y) {
         TextRenderer tr = mc.textRenderer;
         int accent = Theme.accent();
         float maxHp = Math.max(1.0f, t.getMaxHealth());

@@ -44,9 +44,11 @@ public class Horizon implements ClientModInitializer {
         ClientTickEvents.START_CLIENT_TICK.register(this::tick);
         HudElementRegistry.attachElementAfter(
             VanillaHudElements.MISC_OVERLAYS,
-            Identifier.of("horizon", "module_list"),
+            Identifier.of("horizon", "elements"),
             (ctx, tickCounter) -> {
-                if (moduleList != null && moduleList.isEnabled()) moduleList.render(ctx);
+                for (Module m : Zenoware.getInstance().getModuleManager().all()) {
+                    if (m instanceof dev.horizon.modules.HudModule hud && m.isEnabled()) hud.render(ctx);
+                }
             });
         HudElementRegistry.attachElementAfter(
             VanillaHudElements.MISC_OVERLAYS,
@@ -55,12 +57,6 @@ public class Horizon implements ClientModInitializer {
         Module.toggleListener = (module, on) -> {
             if (Theme.notifications) Notifications.push(module.getName(), on);
         };
-        HudElementRegistry.attachElementAfter(
-            VanillaHudElements.MISC_OVERLAYS,
-            Identifier.of("horizon", "target_hud"),
-            (ctx, tickCounter) -> {
-                if (targetHud != null && targetHud.isEnabled()) targetHud.render(ctx);
-            });
     }
 
     private void start(MinecraftClient client) {
@@ -71,6 +67,7 @@ public class Horizon implements ClientModInitializer {
         mm.register(new AutoCrystal(), new AutoAnchor(), new AutoKit(), new AutoTotem(), new MCFriend(),
             moduleList, targetHud, new Fullbright(), new BaseFinder(), new FakePlayer(), new CustomFov(), new BlockOverlay(), new CsKnife(), new KillAura(),
             new MoveFix(), new KeepSprint(), new Speed(), new AutoBuff());
+        mm.register(dev.horizon.modules.HudElements.create());
         Config.load();
         if (!moduleList.isEnabled() && !java.nio.file.Files.exists(
                 net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("horizon.properties"))) {

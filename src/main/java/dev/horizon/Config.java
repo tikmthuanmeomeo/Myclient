@@ -19,6 +19,10 @@ public final class Config {
         return FabricLoader.getInstance().getConfigDir().resolve("horizon.properties");
     }
 
+    private static boolean persists(Module m) {
+        return m.getCategory() == dev.zenoware.module.Category.VISUAL || m.getCategory() == dev.zenoware.module.Category.HUD;
+    }
+
     public static void save() {
         Properties p = new Properties();
         p.setProperty("theme.accentR", String.valueOf(Theme.accentR));
@@ -32,7 +36,7 @@ public final class Config {
         p.setProperty("theme.notifications", String.valueOf(Theme.notifications));
         for (Module m : Zenoware.getInstance().getModuleManager().all()) {
             p.setProperty(m.getName() + ".key", String.valueOf(m.getKeyBind()));
-            if (m.getCategory() == dev.zenoware.module.Category.VISUAL) {
+            if (persists(m)) {
                 p.setProperty(m.getName() + ".enabled", String.valueOf(m.isEnabled()));
             }
             for (Setting<?> s : m.getSettings()) {
@@ -75,7 +79,7 @@ public final class Config {
                 } catch (RuntimeException ignored) {
                 }
             }
-            if (m.getCategory() == dev.zenoware.module.Category.VISUAL
+            if (persists(m)
                     && Boolean.parseBoolean(p.getProperty(m.getName() + ".enabled", "false"))) {
                 m.enable();
             }
