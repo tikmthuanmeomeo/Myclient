@@ -76,13 +76,13 @@ public class GuiTest implements FabricClientGameTest {
             // right click the TargetHUD card itself, then drag its Opacity and Scale sliders
             click(380, 200, 1);
             shot("options");
-            double[] before = ctx.computeOnClient(mc -> new double[]{num("TargetHUD", "Opacity"), num("TargetHUD", "Scale"), hud("TargetHUD").width()});
+            double[] old = ctx.computeOnClient(mc -> new double[]{num("TargetHUD", "Opacity"), num("TargetHUD", "Scale"), hud("TargetHUD").width()});
             drag(198, 82, 150, 82);
             drag(150, 116, 190, 116);
             ctx.waitTicks(10);
-            System.out.println("GUITEST sliders opacity " + before[0] + "->" + ctx.computeOnClient(mc -> num("TargetHUD", "Opacity"))
-                + " scale " + before[1] + "->" + ctx.computeOnClient(mc -> num("TargetHUD", "Scale"))
-                + " width " + before[2] + "->" + ctx.computeOnClient(mc -> hud("TargetHUD").width()));
+            System.out.println("GUITEST sliders opacity " + old[0] + "->" + ctx.computeOnClient(mc -> num("TargetHUD", "Opacity"))
+                + " scale " + old[1] + "->" + ctx.computeOnClient(mc -> num("TargetHUD", "Scale"))
+                + " width " + old[2] + "->" + ctx.computeOnClient(mc -> hud("TargetHUD").width()));
             shot("sliders");
             // drag the FPS element
             int[] fps = ctx.computeOnClient(mc -> new int[]{hud("FPS").x(), hud("FPS").y()});
