@@ -12,6 +12,8 @@ import net.minecraft.item.Items;
 import net.minecraft.util.math.Vec3d;
 
 public class SpeedTest implements FabricClientGameTest {
+    private int gy;
+
     private static Module speed() {
         for (Module m : Zenoware.getInstance().getModuleManager().all()) if (m.getName().equals("Speed")) return m;
         throw new AssertionError("no Speed module");
@@ -29,12 +31,14 @@ public class SpeedTest implements FabricClientGameTest {
             sp.getClientWorld().waitForChunksRender();
             sp.getServer().runCommand("gamemode survival @a");
             sp.getServer().runCommand("difficulty peaceful");
-            sp.getServer().runCommand("fill -6 99 -6 6 99 200 stone");
+            ctx.waitTicks(40);
+            gy = ctx.computeOnClient(mc -> (int) Math.round(mc.player.getY()));
+            System.out.println("SPEEDTEST ground=" + gy);
             for (String mode : new String[]{"off", "Strict Strafe", "Grim Entity"}) {
                 for (boolean jump : new boolean[]{false, true}) run(ctx, sp, mode, jump, false);
             }
             // a pen of motionless cows on the path: Grim Entity only boosts next to entities
-            for (int z = 2; z <= 30; z += 2) sp.getServer().runCommand("summon cow 1.2 100 " + z + " {NoAI:1b,Silent:1b}");
+            for (int z = 2; z <= 30; z += 2) sp.getServer().runCommand("summon cow 1.2 " + gy + " " + z + " {NoAI:1b,Silent:1b}");
             run(ctx, sp, "off", false, false);
             run(ctx, sp, "Grim Entity", false, false);
             sp.getServer().runCommand("kill @e[type=cow]");
@@ -46,7 +50,7 @@ public class SpeedTest implements FabricClientGameTest {
     }
 
     private void run(ClientGameTestContext ctx, TestSingleplayerContext sp, String mode, boolean jump, boolean report) {
-        sp.getServer().runCommand("tp @a 0.5 100 0.5 0 0");
+        sp.getServer().runCommand("tp @a 0.5 " + gy + " 0.5 0 0");
         ctx.waitTicks(20);
         ctx.runOnClient(mc -> {
             Module m = speed();
@@ -74,7 +78,7 @@ public class SpeedTest implements FabricClientGameTest {
         ctx.getInput().releaseKey(o -> o.forwardKey);
         ctx.getInput().releaseKey(o -> o.sprintKey);
         ctx.getInput().releaseKey(o -> o.jumpKey);
-        System.out.printf("SPEEDTEST mode=%s jump=%s dist=%.2f maxTick=%.3f rise=%.2f glideTicks=%d%n",
+        System.out.printf("SPEEDTEST alive=" + ctx.computeOnClient(mc -> mc.player.isAlive()) + " mode=%s jump=%s dist=%.2f maxTick=%.3f rise=%.2f glideTicks=%d%n",
             mode, jump, last.z - start.z, max, maxY - start.y, glide);
         if (report) {
             System.out.println("SPEEDTEST " + ctx.computeOnClient(mc -> "chest=" + mc.player.getEquippedStack(EquipmentSlot.CHEST).getItem()
