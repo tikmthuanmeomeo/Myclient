@@ -3,7 +3,7 @@ package dev.horizon;
 /** Editable colors of the whole client UI. */
 public final class Theme {
     public static int accentR = 140, accentG = 100, accentB = 255;
-    public static int bgR = 16, bgG = 16, bgB = 24;
+    public static int bgR = 22, bgG = 22, bgB = 24;
     public static int bgAlpha = 235;
     public static boolean rainbow = false;
     public static boolean notifications = true;
@@ -27,8 +27,8 @@ public final class Theme {
         return (Math.min(255, bgAlpha + 10) << 24) | (r << 16) | (g << 8) | b;
     }
 
-    public static int text() { return 0xFFF2F2F7; }
-    public static int subText() { return 0xFF9A9AAE; }
+    public static int text() { return 0xFFEDEBE6; }
+    public static int subText() { return 0xFFA5A39E; }
 
     private static int clamp(int v) { return Math.max(0, Math.min(255, v)); }
 

@@ -2,6 +2,11 @@ package dev.horizon.modules;
 
 import dev.horizon.Theme;
 import dev.horizon.gui.Draw;
+import dev.horizon.gui.HorizonScreen;
+import dev.zenoware.Zenoware;
+import dev.zenoware.module.Module;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.PlayerListEntry;
@@ -29,6 +34,7 @@ public final class HudElements {
                 @Override protected String value(MinecraftClient mc) { return TpsTracker.text(); }
             },
             new Keystrokes(),
+            new Keybinds(),
             new InvHud(),
             new Counter("Totem Counter", Items.TOTEM_OF_UNDYING, 0),
             new Counter("Crystal Counter", Items.END_CRYSTAL, 1),
@@ -57,8 +63,48 @@ public final class HudElements {
 
         private void key(DrawContext ctx, MinecraftClient mc, KeyBinding k, String label, int x, int y, int w, int h) {
             boolean down = k.isPressed();
-            Draw.rounded(ctx, x, y, x + w, y + h, 4, tint(down ? Theme.accentAlpha(0xD0) : 0xA0101016));
-            ctx.drawText(mc.textRenderer, label, x + (w - mc.textRenderer.getWidth(label)) / 2 + 1, y + (h - 8) / 2, tint(0xFFFFFFFF), true);
+            Draw.rounded(ctx, x, y, x + w, y + h, 3, down ? 0xF0ECEAE4 : bg(0x121214));
+            ctx.drawText(mc.textRenderer, label, x + (w - mc.textRenderer.getWidth(label)) / 2 + 1, y + (h - 8) / 2, down ? 0xFF18181A : 0xFFFFFFFF, !down);
+        }
+    }
+
+    /** Modules that are on and have a key bound. */
+    private static final class Keybinds extends HudModule {
+        Keybinds() { super("Keybinds", "Keybinds", "Enabled modules that have a key"); }
+
+        private static List<Module> active() {
+            List<Module> out = new ArrayList<>();
+            for (Module m : Zenoware.getInstance().getModuleManager().all()) {
+                if (m.isEnabled() && m.getKeyBind() > 0) out.add(m);
+            }
+            return out;
+        }
+
+        @Override protected int measureWidth(MinecraftClient mc) {
+            int w = 72;
+            for (Module m : active()) {
+                w = Math.max(w, mc.textRenderer.getWidth(m.getName()) + mc.textRenderer.getWidth(HorizonScreen.keyName(m.getKeyBind())) + 24);
+            }
+            return w;
+        }
+        @Override protected int measureHeight(MinecraftClient mc) { return 15 + active().size() * 11; }
+        @Override protected int defaultX(int sw, int w) { return 76; }
+        @Override protected int defaultY(int sh, int h) { return 4; }
+
+        @Override
+        protected void draw(DrawContext ctx, MinecraftClient mc, int x, int y) {
+            List<Module> on = active();
+            if (on.isEmpty() && !editing()) return;
+            int w = measureWidth(mc);
+            box(ctx, x, y, w, measureHeight(mc));
+            ctx.drawText(mc.textRenderer, title(), x + 6, y + 4, 0xFFB4B1AA, true);
+            int ly = y + 15;
+            for (Module m : on) {
+                String key = HorizonScreen.keyName(m.getKeyBind());
+                ctx.drawText(mc.textRenderer, m.getName(), x + 6, ly, 0xFFFFFFFF, true);
+                ctx.drawText(mc.textRenderer, key, x + w - 6 - mc.textRenderer.getWidth(key), ly, 0xFFB4B1AA, true);
+                ly += 11;
+            }
         }
     }
 
@@ -108,7 +154,7 @@ public final class HudElements {
             }
             box(ctx, x, y, measureWidth(mc), measureHeight(mc));
             ctx.drawItem(new ItemStack(item), x + 3, y + 2);
-            ctx.drawText(mc.textRenderer, String.valueOf(total), x + 23, y + 6, tint(total == 0 ? 0xFFFF6B6B : 0xFFFFFFFF), true);
+            ctx.drawText(mc.textRenderer, String.valueOf(total), x + 23, y + 6, total == 0 ? 0xFFFF6B6B : 0xFFFFFFFF, true);
         }
     }
 

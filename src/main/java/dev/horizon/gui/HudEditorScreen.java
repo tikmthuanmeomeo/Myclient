@@ -20,7 +20,7 @@ import org.lwjgl.glfw.GLFW;
 
 /** HUD editor: a vertical checkbox list; enabled elements are drawn by the HUD itself and can be dragged. */
 public class HudEditorScreen extends Screen {
-    public static final int PANEL_W = 134, HANDLE_H = 14, ROW_H = 17, SLIDER_X = 66, HINT_H = 14;
+    public static final int PANEL_W = 148, HANDLE_H = 14, ROW_H = 17, SLIDER_X = 82, HINT_H = 14;
     private static int panelX = -1, panelY = -1;
 
     private boolean movingPanel;
@@ -96,7 +96,7 @@ public class HudEditorScreen extends Screen {
     public void render(DrawContext ctx, int mx, int my, float delta) {
         for (HudModule h : elements()) {
             if (h.isEnabled() && h.width() > 0) outline(ctx, h.x() - 1, h.y() - 1, h.width() + 2, h.height() + 2,
-                h == moving ? Theme.accent() : 0x70FFFFFF);
+                h == moving ? 0xFFFFFFFF : 0x60FFFFFF);
         }
         int x = panelX, y = panelY;
         Draw.rounded(ctx, x, y, x + PANEL_W, y + panelHeight(), 7, 0xD81C1C20);
@@ -108,23 +108,23 @@ public class HudEditorScreen extends Screen {
             int ty = ry + (rh - 8) / 2;
             int bs = Math.min(13, rh - 2), bx = x + PANEL_W - 7 - bs, by = ry + (rh - bs) / 2;
             if (row.option() instanceof NumberSetting n) {
-                ctx.drawText(textRenderer, n.getDisplayName(), x + 14, ty, 0xFF70707A, false);
+                ctx.drawText(textRenderer, n.getDisplayName(), x + 14, ty, 0xFFD6D3CC, false);
                 int x1 = x + SLIDER_X, x2 = x + PANEL_W - 9, mid = ry + rh / 2;
                 ctx.fill(x1, mid - 1, x2, mid + 2, 0xFF3A3A44);
                 int fx = x1 + (int) ((x2 - x1) * Math.max(0, Math.min(1, n.getNormalizedValue())));
-                ctx.fill(x1, mid - 1, fx, mid + 2, Theme.accent());
+                ctx.fill(x1, mid - 1, fx, mid + 2, 0xFFD6D3CC);
                 ctx.fill(fx - 1, mid - 4, fx + 2, mid + 5, 0xFFFFFFFF);
             } else if (row.option() instanceof ModeSetting mode) {
-                ctx.drawText(textRenderer, mode.getDisplayName(), x + 14, ty, 0xFF70707A, false);
-                ctx.drawText(textRenderer, mode.getValue(), x + PANEL_W - 7 - textRenderer.getWidth(mode.getValue()), ty, Theme.accent(), false);
+                ctx.drawText(textRenderer, mode.getDisplayName(), x + 14, ty, 0xFFD6D3CC, false);
+                ctx.drawText(textRenderer, mode.getValue(), x + PANEL_W - 7 - textRenderer.getWidth(mode.getValue()), ty, 0xFFFFFFFF, false);
             } else {
                 boolean option = row.option() != null;
                 boolean on = option ? ((BooleanSetting) row.option()).getValue() : row.element().isEnabled();
                 String label = option ? row.option().getDisplayName()
                     : binding == row.element() ? "[press key]" : row.element().title();
-                ctx.drawText(textRenderer, label, x + (option ? 14 : 8), ty, on ? 0xFFFFFFFF : 0xFF8A8A92, false);
-                Draw.rounded(ctx, bx, by, bx + bs, by + bs, 4, 0xFF4A4A62);
-                Draw.rounded(ctx, bx + 1, by + 1, bx + bs - 1, by + bs - 1, 3, 0xFF25252C);
+                ctx.drawText(textRenderer, label, x + (option ? 14 : 8), ty, on ? 0xFFFFFFFF : 0xFFB4B1AA, false);
+                Draw.rounded(ctx, bx, by, bx + bs, by + bs, 4, 0xFF5A5A5E);
+                Draw.rounded(ctx, bx + 1, by + 1, bx + bs - 1, by + bs - 1, 3, 0xFF262628);
                 if (on) tick(ctx, bx + bs / 2 - 4, by + bs / 2 - 3, Theme.accent());
             }
             ry += rh;

@@ -50,12 +50,9 @@ public class Horizon implements ClientModInitializer {
                     if (m instanceof dev.horizon.modules.HudModule hud && m.isEnabled()) hud.render(ctx);
                 }
             });
-        HudElementRegistry.attachElementAfter(
-            VanillaHudElements.MISC_OVERLAYS,
-            Identifier.of("horizon", "notifications"),
-            (ctx, tickCounter) -> Notifications.render(ctx));
         Module.toggleListener = (module, on) -> {
             if (Theme.notifications) Notifications.push(module.getName(), on);
+            Config.save();
         };
     }
 
@@ -69,6 +66,7 @@ public class Horizon implements ClientModInitializer {
             new MoveFix(), new KeepSprint(), new Speed(), new AutoBuff());
         mm.register(dev.horizon.modules.HudElements.create());
         Config.load();
+        ClientLifecycleEvents.CLIENT_STOPPING.register(c -> Config.save());
         if (!moduleList.isEnabled() && !java.nio.file.Files.exists(
                 net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("horizon.properties"))) {
             moduleList.setEnabled(true);
