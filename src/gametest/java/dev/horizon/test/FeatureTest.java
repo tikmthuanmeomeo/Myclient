@@ -76,6 +76,7 @@ public class FeatureTest implements FabricClientGameTest {
         cmd("item replace entity @a armor.legs with netherite_leggings");
         cmd("item replace entity @a armor.feet with netherite_boots");
         cmd("item replace entity @a hotbar.0 with end_crystal 64");
+        cmd("effect give @a resistance infinite 4");
         cmd("item replace entity @a weapon.offhand with totem_of_undying");
         ctx.waitTicks(10);
         on("FakePlayer");
