@@ -1,0 +1,189 @@
+package dev.horizon.test;
+
+import dev.horizon.modules.CameraModules;
+import dev.zenoware.Zenoware;
+import dev.zenoware.module.BooleanSetting;
+import dev.zenoware.module.Module;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.item.Items;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
+
+public class FeatureTest implements FabricClientGameTest {
+    private ClientGameTestContext ctx;
+    private TestSingleplayerContext sp;
+    private int gy;
+
+    private static Module module(String name) {
+        for (Module m : Zenoware.getInstance().getModuleManager().all()) if (m.getName().equals(name)) return m;
+        throw new AssertionError(name);
+    }
+
+    private void cmd(String c) { sp.getServer().runCommand(c); }
+    private void on(String name) { ctx.runOnClient(mc -> module(name).enable()); }
+    private void off(String name) { ctx.runOnClient(mc -> module(name).disable()); }
+
+    private String block(int x, int y, int z) {
+        return sp.getServer().computeOnServer(s -> s.getOverworld().getBlockState(new BlockPos(x, y, z)).getBlock().getTranslationKey().replace("block.minecraft.", ""));
+    }
+
+    private void tp(double x, double y, double z) {
+        cmd("tp @a " + x + " " + y + " " + z + " 0 0");
+        ctx.waitTicks(15);
+    }
+
+    @Override
+    public void runTest(ClientGameTestContext context) {
+        ctx = context;
+        ctx.runOnClient(mc -> {
+            mc.options.getViewDistance().setValue(2);
+            mc.options.getSimulationDistance().setValue(5);
+            mc.options.getMaxFps().setValue(30);
+        });
+        try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
+            sp = world;
+            sp.getClientWorld().waitForChunksRender();
+            cmd("gamemode survival @a");
+            cmd("difficulty peaceful");
+            ctx.waitTicks(30);
+            gy = ctx.computeOnClient(mc -> (int) Math.round(mc.player.getY()));
+            totem();
+            pearl();
+            feet();
+            mine();
+            cameras();
+        }
+    }
+
+    private void totem() {
+        tp(0.5, gy, 0.5);
+        cmd("item replace entity @a weapon.offhand with totem_of_undying");
+        cmd("item replace entity @a inventory.4 with totem_of_undying");
+        cmd("item replace entity @a inventory.20 with totem_of_undying");
+        ctx.waitTicks(10);
+        on("AutoTotem");
+        ctx.getInput().holdKey(o -> o.forwardKey);
+        ctx.getInput().holdKey(o -> o.jumpKey);
+        ctx.getInput().holdKey(o -> o.sneakKey);
+        ctx.waitTicks(10);
+        cmd("item replace entity @a weapon.offhand with air");
+        Vec3d last = ctx.computeOnClient(mc -> mc.player.getEntityPos());
+        for (int i = 0; i < 60; i++) {
+            ctx.waitTick();
+            Vec3d now = ctx.computeOnClient(mc -> mc.player.getEntityPos());
+            double moved = now.distanceTo(last);
+            last = now;
+            System.out.println("FEAT totem t=" + i + " moved=" + String.format("%.3f", moved) + ctx.computeOnClient(mc ->
+                " ground=" + mc.player.isOnGround()
+                + " screen=" + (mc.currentScreen == null ? "-" : mc.currentScreen.getClass().getSimpleName())
+                + " totem=" + mc.player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING)
+                + " sneak=" + mc.player.input.playerInput.sneak()));
+        }
+        System.out.println("FEAT totemServer=" + sp.getServer().computeOnServer(
+            s -> s.getPlayerManager().getPlayerList().get(0).getOffHandStack().isOf(Items.TOTEM_OF_UNDYING)));
+        ctx.getInput().releaseKey(o -> o.forwardKey);
+        ctx.getInput().releaseKey(o -> o.jumpKey);
+        ctx.getInput().releaseKey(o -> o.sneakKey);
+        off("AutoTotem");
+        ctx.waitTicks(20);
+    }
+
+    private void pearl() {
+        tp(0.5, gy, 0.5);
+        cmd("clear @a");
+        cmd("item replace entity @a hotbar.3 with ender_pearl 5");
+        ctx.waitTicks(10);
+        on("Key Pearl");
+        ctx.waitTicks(5);
+        System.out.println("FEAT pearl " + ctx.computeOnClient(mc -> "left=" + mc.player.getInventory().getStack(3).getCount()
+            + " moduleOn=" + module("Key Pearl").isEnabled() + " slot=" + mc.player.getInventory().getSelectedSlot()));
+        ctx.waitTicks(60);
+    }
+
+    private void feet() {
+        cmd("clear @a");
+        tp(8.5, gy, 8.5);
+        cmd("setblock 9 " + gy + " 8 short_grass");
+        cmd("item replace entity @a hotbar.2 with obsidian 64");
+        ctx.waitTicks(10);
+        on("FeetPlace");
+        ctx.waitTicks(20);
+        off("FeetPlace");
+        System.out.println("FEAT feet ground: " + block(9, gy, 8) + " " + block(7, gy, 8) + " " + block(8, gy, 9) + " " + block(8, gy, 7));
+        // on a one block pillar nothing supports the four cells
+        for (boolean air : new boolean[]{false, true}) {
+            int x = air ? 16 : 12;
+            int y = gy + 7;
+            cmd("setblock " + x + " " + (y - 1) + " 12 stone");
+            tp(x + 0.5, y, 12.5);
+            ctx.runOnClient(mc -> {
+                for (var s : module("FeetPlace").getSettings()) {
+                    if (s.getName().equals("Air") && s instanceof BooleanSetting b && b.getValue() != air) b.toggle();
+                }
+            });
+            on("FeetPlace");
+            ctx.waitTicks(30);
+            off("FeetPlace");
+            System.out.println("FEAT feet air=" + air + ": " + block(x + 1, y, 12) + " " + block(x - 1, y, 12) + " " + block(x, y, 13) + " " + block(x, y, 11)
+                + " | below " + block(x + 1, y - 1, 12) + " " + block(x, y - 1, 13));
+        }
+    }
+
+    private void mine() {
+        cmd("clear @a");
+        tp(20.5, gy, 0.5);
+        cmd("setblock 20 " + gy + " 2 stone");
+        cmd("item replace entity @a hotbar.0 with dirt");
+        cmd("item replace entity @a hotbar.5 with netherite_pickaxe");
+        ctx.waitTicks(10);
+        on("SpeedMine");
+        BlockPos pos = new BlockPos(20, gy, 2);
+        ctx.runOnClient(mc -> mc.interactionManager.attackBlock(pos, Direction.NORTH));
+        System.out.println("FEAT mine first ticks=" + untilAir() + " block=" + block(20, gy, 2)
+            + " slot=" + ctx.computeOnClient(mc -> mc.player.getInventory().getSelectedSlot()));
+        for (int round = 0; round < 3; round++) {
+            ctx.waitTicks(10);
+            cmd("setblock 20 " + gy + " 2 stone");
+            System.out.println("FEAT mine rebreak ticks=" + untilAir() + " block=" + block(20, gy, 2));
+        }
+        off("SpeedMine");
+    }
+
+    private int untilAir() {
+        int t = 0;
+        while (t < 40 && !block(20, gy, 2).equals("air")) {
+            ctx.waitTick();
+            t++;
+        }
+        return t;
+    }
+
+    private void cameras() {
+        tp(0.5, gy, 20.5);
+        on("Free Cam");
+        Vec3d start = ctx.computeOnClient(mc -> mc.player.getEntityPos());
+        ctx.getInput().holdKey(o -> o.forwardKey);
+        ctx.waitTicks(20);
+        ctx.getInput().releaseKey(o -> o.forwardKey);
+        System.out.println("FEAT freecam " + ctx.computeOnClient(mc -> "playerMoved=" + mc.player.getEntityPos().distanceTo(start)
+            + " cameraAway=" + mc.gameRenderer.getCamera().getCameraPos().distanceTo(mc.player.getEyePos())));
+        off("Free Cam");
+        on("Free Look");
+        ctx.runOnClient(mc -> mc.player.changeLookDirection(600, 0));
+        ctx.waitTicks(5);
+        System.out.println("FEAT freelook " + ctx.computeOnClient(mc -> "playerYaw=" + mc.player.getYaw() + " camYaw=" + CameraModules.FREE_LOOK.yaw));
+        off("Free Look");
+        System.out.println("FEAT perspective=" + ctx.computeOnClient(mc -> mc.options.getPerspective().name()));
+        on("Smooth Camera");
+        ctx.waitTicks(5);
+        ctx.runOnClient(mc -> mc.player.setYaw(90));
+        ctx.waitTick();
+        System.out.println("FEAT smooth camYaw=" + ctx.computeOnClient(mc -> mc.gameRenderer.getCamera().getYaw()));
+        ctx.waitTicks(30);
+        System.out.println("FEAT smooth settled=" + ctx.computeOnClient(mc -> mc.gameRenderer.getCamera().getYaw()));
+        off("Smooth Camera");
+    }
+}
