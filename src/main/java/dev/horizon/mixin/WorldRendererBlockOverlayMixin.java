@@ -36,6 +36,13 @@ public abstract class WorldRendererBlockOverlayMixin {
         }
     }
 
+    @Inject(method = "method_22710", at = @At("HEAD"))
+    private void horizon$speedMine(CallbackInfo ci) {
+        try (GizmoDrawing.CollectorScope scope = MinecraftClient.getInstance().newGizmoScope()) {
+            dev.horizon.modules.SpeedMine.renderWorld();
+        }
+    }
+
     @Inject(method = "method_62210", at = @At("HEAD"), cancellable = true)
     private void horizon$hideVanillaOutline(CallbackInfo ci) {
         if (!horizon$overlayFailed && horizon$overlay() != null) {

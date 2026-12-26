@@ -31,11 +31,19 @@ public final class MovementFix {
         } catch (Throwable ignored) { }
     }
 
+    private static boolean sneakHeld() {
+        net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+        int code = net.minecraft.client.util.InputUtil.fromTranslationKey(mc.options.sneakKey.getBoundKeyTranslationKey()).getCode();
+        return code > 0 && net.minecraft.client.util.InputUtil.isKeyPressed(mc.getWindow(), code);
+    }
+
     public static void apply(ClientPlayerEntity p) {
         if (p == null || p.input == null) return;
-        if (AutoTotem.consumeLock()) {
+        if (AutoTotem.isLocked() || dev.horizon.modules.CameraModules.FREE_CAM.isRuntimeActive()) {
             PlayerInput in = p.input.playerInput;
-            p.input.playerInput = new PlayerInput(false, false, false, false, false, in.sneak(), false);
+            // Shift may stay held, even while the inventory is open and vanilla has released the keys
+            boolean sneak = in.sneak() || (AutoTotem.isLocked() && sneakHeld());
+            p.input.playerInput = new PlayerInput(false, false, false, false, false, sneak, false);
             setMove(p.input, Vec2f.ZERO);
             p.setSprinting(false);
             return;
