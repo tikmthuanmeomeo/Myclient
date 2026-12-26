@@ -124,6 +124,7 @@ public final class TargetHud extends HudModule {
         ctx.drawText(tr, name, left, y + 39, fa(0xFFFFFFFF), true);
 
         // health bar at the bottom, fixed red-to-white whatever the client colour is
+        float maxHp = Math.max(1.0f, t.getMaxHealth());
         float abs = Math.max(0f, t.getAbsorptionAmount());
         double total = maxHp + abs;
         int barY = y + H - 18;
