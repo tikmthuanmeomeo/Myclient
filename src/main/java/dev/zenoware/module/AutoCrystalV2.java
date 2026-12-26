@@ -607,7 +607,7 @@ public final class AutoCrystalV2 extends Module implements Callback, CrystalDriv
          }
       }
 
-      var1.sort(Comparator.comparingDouble(var0 -> mc.player.squaredDistanceTo(var0)));
+      var1.sort(Comparator.comparingDouble(var0 -> mc.player.squaredDistanceTo((net.minecraft.entity.Entity) var0)));
       return var1.size() > 8 ? new ArrayList<>(var1.subList(0, 8)) : var1;
    }
 
@@ -1297,7 +1297,7 @@ public final class AutoCrystalV2 extends Module implements Callback, CrystalDriv
                   }
                }
 
-               var17.sort(Comparator.comparingDouble(var0 -> mc.player.squaredDistanceTo(var0)));
+               var17.sort(Comparator.comparingDouble(var0 -> mc.player.squaredDistanceTo((net.minecraft.entity.Entity) var0)));
                if (var17.size() > 8) {
                   var17 = new ArrayList(var17.subList(0, 8));
                }
@@ -1480,7 +1480,7 @@ public final class AutoCrystalV2 extends Module implements Callback, CrystalDriv
             double var10 = this.reach();
             int var12 = (int)Math.ceil(var10);
             BlockPos var13 = BlockPos.ofFloored(var9);
-            ArrayList var14 = new ArrayList();
+            List<AutoCrystalV2.PosDistance> var14 = new ArrayList<>();
 
             for (BlockPos var16 : BlockPos.iterate(var13.add(-var12, -var12, -var12), var13.add(var12, var12, var12))) {
                if ((this.pendingObsidianPos == null || !var16.equals(this.pendingObsidianPos)) && this.canPlaceCrystal(var16, var9, var10)) {
