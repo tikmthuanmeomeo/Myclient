@@ -20,6 +20,14 @@ public abstract class ClientPlayNetworkHandlerMixin {
     private void horizon$onEntityStatus(EntityStatusS2CPacket packet, CallbackInfo ci) {
         AutoCrystal autoCrystal = AutoCrystal.getAutoCrystal();
         if (autoCrystal != null) autoCrystal.onEntityStatus(packet);
+
+        // a totem pop with a container open: the server does not resend the off hand, so remember that it is gone
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (packet.getStatus() == 35 && mc.player != null && mc.world != null && packet.getEntity(mc.world) == mc.player
+            && mc.player.currentScreenHandler != mc.player.playerScreenHandler
+            && !mc.player.getMainHandStack().isOf(net.minecraft.item.Items.TOTEM_OF_UNDYING)) {
+            mc.player.setStackInHand(net.minecraft.util.Hand.OFF_HAND, net.minecraft.item.ItemStack.EMPTY);
+        }
     }
 
     // BackTrack: these run on the network thread first (vanilla reschedules them), so only act on the main thread
