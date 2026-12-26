@@ -14,7 +14,7 @@ public abstract class HudModule extends Module {
     // position as a fraction of the free screen space; -1 = default place. Hidden, but saved with the config.
     private final NumberSetting posX = addSetting(new NumberSetting("Pos X", "", -1.0, -1.0, 1.0, 0.0001));
     private final NumberSetting posY = addSetting(new NumberSetting("Pos Y", "", -1.0, -1.0, 1.0, 0.0001));
-    private final NumberSetting opacity = addSetting(new NumberSetting("Opacity", "How see-through this element is, %", 100.0, 10.0, 100.0, 5.0));
+    private final NumberSetting opacity = addSetting(new NumberSetting("BG Opacity", "Darkness of the background, %; 0 hides it", 60.0, 0.0, 100.0, 5.0));
     private final String title;
     private int lastX, lastY, lastW, lastH;
 
@@ -42,9 +42,9 @@ public abstract class HudModule extends Module {
 
     protected float scale() { return 1f; }
 
-    /** Applies this element's opacity to a colour. */
-    protected int tint(int color) {
-        return Draw.mulAlpha(color, opacity.getValue().floatValue() / 100f);
+    /** A background colour at this element's opacity. Text and icons never use this. */
+    protected int bg(int rgb) {
+        return Math.round(opacity.getValue().floatValue() * 2.55f) << 24 | (rgb & 0xFFFFFF);
     }
 
     protected abstract int measureWidth(MinecraftClient mc);
@@ -79,7 +79,7 @@ public abstract class HudModule extends Module {
     }
 
     protected void box(DrawContext ctx, int x, int y, int w, int h) {
-        Draw.rounded(ctx, x, y, x + w, y + h, 4, tint(0xA0101016));
+        Draw.rounded(ctx, x, y, x + w, y + h, 4, bg(0x121214));
     }
 
     /** A one-line "label value" chip used by the simple elements. */
@@ -102,8 +102,8 @@ public abstract class HudModule extends Module {
         protected void draw(DrawContext ctx, MinecraftClient mc, int x, int y) {
             box(ctx, x, y, measureWidth(mc), measureHeight(mc));
             String label = title() + " ";
-            ctx.drawText(mc.textRenderer, label, x + 5, y + 3, tint(Theme.accent()), true);
-            ctx.drawText(mc.textRenderer, value(mc), x + 5 + mc.textRenderer.getWidth(label), y + 3, tint(0xFFFFFFFF), true);
+            ctx.drawText(mc.textRenderer, label, x + 5, y + 3, 0xFFB4B1AA, true);
+            ctx.drawText(mc.textRenderer, value(mc), x + 5 + mc.textRenderer.getWidth(label), y + 3, 0xFFFFFFFF, true);
         }
     }
 }

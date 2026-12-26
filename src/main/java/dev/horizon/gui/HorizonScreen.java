@@ -33,7 +33,7 @@ public class HorizonScreen extends Screen {
         {240, 200, 60}, {255, 140, 60}, {255, 80, 90}, {255, 110, 200}
     };
     private static final int[][] BG_PRESETS = {
-        {16, 16, 24}, {6, 6, 8}, {10, 16, 34}, {24, 12, 36}, {12, 24, 20}, {30, 14, 16}
+        {22, 22, 24}, {6, 6, 8}, {10, 16, 34}, {24, 12, 36}, {12, 24, 20}, {30, 14, 16}
     };
     // Inter faces copied from Zenoware's ClickUI (assets/horizon/font/*.json)
     private static final Identifier F_LOGO = Identifier.of("horizon", "logo");
@@ -63,6 +63,9 @@ public class HorizonScreen extends Screen {
     private double maxScroll, maxSetScroll;
     // mouse offset inside the scrollbar thumb while it is dragged, -1 = not grabbed
     private int grab = -1;
+    // the floating settings window; empty when closed
+    private static final int POP_W = 180;
+    private int popX, popY, popW, popH;
     private int sx0, sw0;
     private Module binding;
     private String hoverTip = "";
@@ -178,9 +181,17 @@ public class HorizonScreen extends Screen {
         ph = Math.min(height - 8, 300);
         px = (width - pw) / 2;
         py = (height - ph) / 2;
+        boolean open = page != COLOR_PAGE && SELECTED[page] != null;
+        // beside the GUI when the screen is wide enough, otherwise floating over its right side
+        boolean beside = open && width >= pw + POP_W + 14;
+        if (beside) px = (width - pw - POP_W - 6) / 2;
+        popW = open ? POP_W : 0;
+        popH = open ? ph - (beside ? 0 : 24) : 0;
+        popX = beside ? px + pw + 6 : px + pw - POP_W - 6;
+        popY = beside ? py : py + 6;
         int sb = 92;
 
-        Draw.rounded(ctx, px - 1, py - 1, px + pw + 1, py + ph + 1, 9, Theme.accentAlpha(0x40));
+        Draw.rounded(ctx, px - 1, py - 1, px + pw + 1, py + ph + 1, 9, 0x1CFFFFFF);
         Draw.rounded(ctx, px, py, px + pw, py + ph, 8, Theme.panel());
         ctx.fill(px + sb, py + 6, px + sb + 1, py + ph - 6, Theme.shade(28));
 
@@ -222,8 +233,7 @@ public class HorizonScreen extends Screen {
         } else {
             List<Module> mods = modulesFor(page);
             cx = mx0;
-            boolean open = SELECTED[page] != null;
-            cw = open ? body * 43 / 100 : body;
+            cw = body;
             clip(ctx, cx, cy, cw, ch);
             SCROLL[page] = Math.max(0, Math.min(Math.max(0, mods.size() * 23 - ch), SCROLL[page]));
             int y = cy - (int) SCROLL[page];
@@ -236,14 +246,23 @@ public class HorizonScreen extends Screen {
             maxScroll = Math.max(0, used - ch);
             scrollbar(ctx, cx + cw - 4, cy, ch, used, SCROLL, maxScroll);
 
-            if (open) {
-                sx0 = cx + cw + 6;
-                sw0 = px + pw - 8 - sx0;
-                drawSettings(ctx, SELECTED[page], mx, my);
-            } else {
-                sx0 = width;
-                maxSetScroll = 0;
-            }
+            maxSetScroll = 0;
+        }
+
+
+        if (open) {
+            Draw.rounded(ctx, popX - 1, popY - 1, popX + popW + 1, popY + popH + 1, 8, 0x40FFFFFF);
+            Draw.rounded(ctx, popX, popY, popX + popW, popY + popH, 7, 0xFF000000 | Theme.shade(4));
+            // swallow clicks so nothing underneath reacts
+            addRegion(popX, popY, popX + popW, popY + popH, b -> { }, null, "");
+            int listY = cy, listH = ch;
+            cy = popY;
+            ch = popH;
+            sx0 = popX;
+            sw0 = popW;
+            drawSettings(ctx, SELECTED[page], mx, my);
+            cy = listY;
+            ch = listH;
         }
 
         tipNow = binding != null ? "Press a key for " + binding.getName() + "  (Esc = cancel, Del = clear)"
@@ -277,13 +296,14 @@ public class HorizonScreen extends Screen {
     }
 
     private void drawSettings(DrawContext ctx, Module m, int mx, int my) {
-        Draw.rounded(ctx, sx0, cy, sx0 + sw0, cy + ch, 6, Theme.shade(9));
         maxSetScroll = 0;
         if (m == null) return;
-        text(ctx, fit(m.getName(), sw0 - 16, F_MODULE), sx0 + 8, cy + 6, Theme.accent(), F_MODULE);
+        text(ctx, fit(m.getName(), sw0 - 90, F_MODULE), sx0 + 8, cy + 6, 0xFFFFFFFF, F_MODULE);
+        textRight(ctx, "x", sx0 + sw0 - 8, cy + 5, Theme.subText());
+        addRegion(sx0 + sw0 - 18, cy + 2, sx0 + sw0 - 2, cy + 17, b -> { if (b == 0) SELECTED[page] = null; }, null, "Close");
         String key = binding == m ? "[press key]" : m.getKeyBind() > 0 ? "Key: " + keyName(m.getKeyBind()) : "Key: none";
-        textRight(ctx, key, sx0 + sw0 - 8, cy + 6, Theme.subText());
-        addRegion(sx0 + sw0 - 8 - tw(key), cy + 3, sx0 + sw0 - 4, cy + 17, b -> { if (b == 0) binding = m; }, null, "Click to bind a key");
+        textRight(ctx, key, sx0 + sw0 - 22, cy + 6, Theme.subText());
+        addRegion(sx0 + sw0 - 22 - tw(key), cy + 3, sx0 + sw0 - 20, cy + 17, b -> { if (b == 0) binding = m; }, null, "Click to bind a key");
         ctx.fill(sx0 + 8, cy + 19, sx0 + sw0 - 8, cy + 20, Theme.shade(30));
 
         int top = cy + 23, h = ch - 26;
@@ -340,19 +360,16 @@ public class HorizonScreen extends Screen {
 
     private void drawModule(DrawContext ctx, Module m, int x, int y, int w, int mx, int my) {
         int rowH = 21;
-        boolean hov = over(mx, my, x, y, x + w, y + rowH) && over(mx, my, cx, cy, cx + cw, cy + ch);
+        boolean hov = over(mx, my, x, y, x + w, y + rowH) && over(mx, my, cx, cy, cx + cw, cy + ch)
+            && !over(mx, my, popX, popY, popX + popW, popY + popH);
         float a = hover.getOrDefault(m, 0f);
         a += ((hov ? 1f : 0f) - a) * 0.3f;
         hover.put(m, a);
 
         float onA = animate(m, m.isEnabled());
-        Draw.rounded(ctx, x, y, x + w, y + rowH, 5, Draw.lerp(Theme.shade(16), Theme.accentAlpha(0x38), onA));
+        Draw.rounded(ctx, x, y, x + w, y + rowH, 4, Theme.shade(SELECTED[page] == m ? 26 : 11));
         if (a > 0.02f) Draw.rounded(ctx, x, y, x + w, y + rowH, 5, ((int) (a * 0x1c) << 24) | 0xFFFFFF);
-        if (SELECTED[page] == m) {
-            ctx.fill(x + 5, y, x + w - 5, y + 1, Theme.accentAlpha(0x90));
-            ctx.fill(x + 5, y + rowH - 1, x + w - 5, y + rowH, Theme.accentAlpha(0x90));
-        }
-        text(ctx, fit(m.getName(), w - 40, F_MODULE), x + 7, y + 7, Draw.lerp(Theme.text(), 0xFFFFFFFF, onA), F_MODULE);
+        text(ctx, fit(m.getName(), w - 40, F_MODULE), x + 7, y + 7, Draw.lerp(Theme.subText(), 0xFFFFFFFF, onA), F_MODULE);
         Draw.pill(ctx, x + w - 26, y + 5, 20, 11, onA, Theme.accent(), Theme.shade(2));
 
         addRegion(x, y, x + w, y + rowH, b -> {
@@ -364,7 +381,7 @@ public class HorizonScreen extends Screen {
     }
 
     private void drawSetting(DrawContext ctx, Setting<?> s, int x, int ry, int w, int rh, int mx, int my) {
-        int accent = Theme.accent();
+        int accent = 0xFFD6D3CC;
         boolean hov = over(mx, my, x, ry, x + w, ry + rh) && over(mx, my, cx, cy, cx + cw, cy + ch);
         if (hov) {
             ctx.fill(x + 2, ry, x + w - 2, ry + rh, Theme.shade(24));
@@ -400,7 +417,7 @@ public class HorizonScreen extends Screen {
         }
     }
 
-    private String keyName(int key) {
+    public static String keyName(int key) {
         String n = GLFW.glfwGetKeyName(key, 0);
         if (n != null) return n.toUpperCase();
         return switch (key) {
@@ -428,7 +445,7 @@ public class HorizonScreen extends Screen {
             Theme.accentR = p[0]; Theme.accentG = p[1]; Theme.accentB = p[2]; Theme.rainbow = false;
         });
         toggleRow(ctx, "Rainbow accent", x + 2, y + 4, w - 6, Theme.rainbow, () -> Theme.rainbow = !Theme.rainbow);
-        toggleRow(ctx, "Notifications", x + 2, y + 24, w - 6, Theme.notifications, () -> Theme.notifications = !Theme.notifications);
+        toggleRow(ctx, "Chat notifications", x + 2, y + 24, w - 6, Theme.notifications, () -> Theme.notifications = !Theme.notifications);
         y += 48;
 
         colorTitle(ctx, "Background color", x + 2, y);
@@ -443,7 +460,7 @@ public class HorizonScreen extends Screen {
         text(ctx, "Reset colors", x + 14, y + 9, Theme.text(), F_MODULE);
         addRegion(x + 2, y + 2, x + 2 + 110, y + 24, b -> {
             Theme.accentR = 140; Theme.accentG = 100; Theme.accentB = 255;
-            Theme.bgR = 16; Theme.bgG = 16; Theme.bgB = 24; Theme.bgAlpha = 235; Theme.rainbow = false;
+            Theme.bgR = 22; Theme.bgG = 22; Theme.bgB = 24; Theme.bgAlpha = 235; Theme.rainbow = false;
         }, null, "Restore the default look");
         return y + 28 - y0;
     }
@@ -460,18 +477,17 @@ public class HorizonScreen extends Screen {
     }
 
     private void colorTitle(DrawContext ctx, String s, int x, int y) {
-        text(ctx, s, x, y, Theme.accent(), F_MODULE);
-        ctx.fill(x, y + 12, x + tw(s, F_MODULE), y + 13, Theme.accentAlpha(0x60));
+        text(ctx, s, x, y, 0xFFFFFFFF, F_MODULE);
     }
 
     private int slider(DrawContext ctx, String label, int x, int y, int w, int value, int min, int max, java.util.function.IntConsumer set) {
         text(ctx, label, x, y, Theme.text());
-        textRight(ctx, String.valueOf(value), x + w, y, Theme.accent());
+        textRight(ctx, String.valueOf(value), x + w, y, 0xFFD6D3CC);
         int by = y + 12;
         ctx.fill(x, by, x + w, by + 4, Theme.shade(40));
         double t = (value - min) / (double) (max - min);
         int fx = x + (int) (w * t);
-        ctx.fill(x, by, fx, by + 4, Theme.accent());
+        ctx.fill(x, by, fx, by + 4, 0xFFD6D3CC);
         ctx.fill(fx - 1, by - 2, fx + 2, by + 6, 0xFFFFFFFF);
         addRegion(x - 2, y - 2, x + w + 2, by + 8, b -> { }, (mxx, myy) -> {
             double tt = Math.max(0, Math.min(1, (mxx - x) / (double) w));
@@ -529,7 +545,7 @@ public class HorizonScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
-        if (mouseX >= sx0) SET_SCROLL[page] = Math.max(0, Math.min(maxSetScroll, SET_SCROLL[page] - vertical * 22));
+        if (mouseX >= popX && mouseX < popX + popW && mouseY >= popY && mouseY < popY + popH) SET_SCROLL[page] = Math.max(0, Math.min(maxSetScroll, SET_SCROLL[page] - vertical * 22));
         else SCROLL[page] = Math.max(0, Math.min(maxScroll, SCROLL[page] - vertical * 23));
         return true;
     }

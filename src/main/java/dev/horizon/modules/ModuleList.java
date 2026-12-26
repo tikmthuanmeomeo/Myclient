@@ -45,14 +45,14 @@ public final class ModuleList extends HudModule {
         boolean right = x() + width() / 2 > ctx.getScaledWindowWidth() / 2;
         int y = top;
         int accent = Theme.accent();
-        if (on.isEmpty() && editing()) ctx.drawText(tr, title(), left + 3, y + 2, tint(accent), true);
+        if (on.isEmpty() && editing()) ctx.drawText(tr, title(), left + 3, y + 2, 0xFFFFFFFF, true);
         for (Module m : on) {
             String s = m.getName();
             int w = tr.getWidth(s) + 6;
             int x1 = right ? left + measureWidth(mc) - w : left;
-            if (background.getValue()) ctx.fill(x1, y, x1 + w, y + 11, tint(0x90000000));
-            if (sideBar.getValue()) ctx.fill(right ? x1 + w - 1 : x1, y, right ? x1 + w : x1 + 1, y + 11, tint(accent));
-            ctx.drawText(tr, s, x1 + 3, y + 2, tint(accent), true);
+            if (background.getValue()) ctx.fill(x1, y, x1 + w, y + 11, bg(0x121214));
+            if (sideBar.getValue()) ctx.fill(right ? x1 + w - 1 : x1, y, right ? x1 + w : x1 + 1, y + 11, accent);
+            ctx.drawText(tr, s, x1 + 3, y + 2, 0xFFF2F0EB, true);
             y += 11;
         }
     }

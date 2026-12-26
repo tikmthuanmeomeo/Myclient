@@ -1,6 +1,5 @@
 package dev.horizon.modules;
 
-import dev.horizon.Theme;
 import dev.horizon.gui.Draw;
 import dev.zenoware.SharedRenderEffects;
 import dev.zenoware.module.ModeSetting;
@@ -52,7 +51,7 @@ public final class TargetHud extends HudModule {
     /** Applies the card's fade to a colour; never fully transparent so text still draws. */
     private int fa(int color) {
         int a = Math.round(((color >>> 24) & 0xFF) * ease(appear));
-        return tint(Math.max(5, a) << 24 | (color & 0xFFFFFF));
+        return Math.max(5, a) << 24 | (color & 0xFFFFFF);
     }
 
     @Override
@@ -104,30 +103,13 @@ public final class TargetHud extends HudModule {
 
     private void card(DrawContext ctx, MinecraftClient mc, LivingEntity t, int x, int y) {
         TextRenderer tr = mc.textRenderer;
-        int accent = Theme.accent();
-        float maxHp = Math.max(1.0f, t.getMaxHealth());
-        float frac = Math.max(0f, Math.min(1f, hpAnim / maxHp));
-        int c1 = accent;
-        int c2 = Draw.lerp(accent, 0xFFFFFFFF, 0.35f);
-        if (frac < 0.3f) {
-            float k = (0.3f - frac) / 0.3f;
-            c1 = Draw.lerp(c1, 0xFFFF4D4D, k);
-            c2 = Draw.lerp(c2, 0xFFFF8A8A, k);
-        }
 
-        // card: soft glow, accent border, dark body
-        Draw.rounded(ctx, x - 2, y - 2, x + W + 2, y + H + 2, 10, fa(Theme.accentAlpha(0x1e)));
-        Draw.rounded(ctx, x - 1, y - 1, x + W + 1, y + H + 1, 9, fa(Theme.accentAlpha(0x70)));
-        Draw.rounded(ctx, x, y, x + W, y + H, 8, fa(0xF00E0E16));
-        ctx.fill(x + 10, y + 1, x + W - 10, y + 2, fa(0x18FFFFFF));
-
-        // portrait with an accent frame
-        Draw.rounded(ctx, x + 9, y + 9, x + 63, y + 63, 7, fa(Theme.accentAlpha(0x90)));
-        Draw.rounded(ctx, x + 10, y + 10, x + 62, y + 62, 6, fa(0xFF181822));
+        // flat card and a bare head: no border, glow or frame
+        Draw.rounded(ctx, x, y, x + W, y + H, 6, fa(bg(0x141416)));
         if (t instanceof AbstractClientPlayerEntity p) {
-            PlayerSkinDrawer.draw(ctx, p.getSkin(), x + 13, y + 13, 46);
+            PlayerSkinDrawer.draw(ctx, p.getSkin(), x + 11, y + 11, 50);
         } else {
-            ctx.drawText(tr, "?", x + 33, y + 31, fa(0xFF9A9AAE), false);
+            ctx.drawText(tr, "?", x + 33, y + 31, fa(0xFFFFFFFF), true);
         }
 
         int left = x + 72, right = x + W - 11, width = right - left;
@@ -139,13 +121,13 @@ public final class TargetHud extends HudModule {
 
         String name = t.getName().getString();
         while (name.length() > 1 && tr.getWidth(name) > width) name = name.substring(0, name.length() - 1);
-        ctx.drawText(tr, name, left, y + 39, fa(0xFFFFFFFF), false);
+        ctx.drawText(tr, name, left, y + 39, fa(0xFFFFFFFF), true);
 
         // health bar at the bottom, fixed red-to-white whatever the client colour is
         float abs = Math.max(0f, t.getAbsorptionAmount());
         double total = maxHp + abs;
         int barY = y + H - 18;
-        Draw.rounded(ctx, left, barY, right, barY + 8, 4, fa(0x30FFFFFF));
+        Draw.rounded(ctx, left, barY, right, barY + 8, 4, fa(bg(0x6A6A6E)));
         int hpPx = (int) Math.round(width * Math.min(1.0, hpAnim / total));
         int ghostPx = (int) Math.round(width * Math.min(1.0, ghost / total));
         if (ghostPx > hpPx + 1) Draw.rounded(ctx, left, barY, left + ghostPx, barY + 8, 4, fa(0x77FFFFFF));
@@ -160,7 +142,7 @@ public final class TargetHud extends HudModule {
         for (int i = 0; i < slots.length; i++) {
             ItemStack s = t.getEquippedStack(slots[i]);
             int ix = x + i * 18;
-            Draw.rounded(ctx, ix - 1, y - 1, ix + 17, y + 17, 3, fa(s.isEmpty() ? 0x14FFFFFF : 0x26FFFFFF));
+            Draw.rounded(ctx, ix - 1, y - 1, ix + 17, y + 17, 3, fa(bg(s.isEmpty() ? 0x26262A : 0x38383E)));
             if (s.isEmpty() || appear < 0.9f) continue;
             ctx.drawItem(s, ix, y);
             if (s.isDamageable()) {

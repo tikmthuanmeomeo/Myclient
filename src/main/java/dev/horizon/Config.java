@@ -19,11 +19,11 @@ public final class Config {
         return FabricLoader.getInstance().getConfigDir().resolve("horizon.properties");
     }
 
-    private static boolean persists(Module m) {
-        return m.getCategory() == dev.zenoware.module.Category.VISUAL || m.getCategory() == dev.zenoware.module.Category.HUD;
-    }
+    private static boolean loaded;
 
     public static void save() {
+        // never overwrite the file with defaults before it has been read
+        if (!loaded) return;
         Properties p = new Properties();
         p.setProperty("theme.accentR", String.valueOf(Theme.accentR));
         p.setProperty("theme.accentG", String.valueOf(Theme.accentG));
@@ -36,9 +36,7 @@ public final class Config {
         p.setProperty("theme.notifications", String.valueOf(Theme.notifications));
         for (Module m : Zenoware.getInstance().getModuleManager().all()) {
             p.setProperty(m.getName() + ".key", String.valueOf(m.getKeyBind()));
-            if (persists(m)) {
-                p.setProperty(m.getName() + ".enabled", String.valueOf(m.isEnabled()));
-            }
+            p.setProperty(m.getName() + ".enabled", String.valueOf(m.isEnabled()));
             for (Setting<?> s : m.getSettings()) {
                 p.setProperty(m.getName() + "." + s.getName(), String.valueOf(s.getValue()));
             }
@@ -51,7 +49,10 @@ public final class Config {
 
     public static void load() {
         Path file = path();
-        if (!Files.exists(file)) return;
+        if (!Files.exists(file)) {
+            loaded = true;
+            return;
+        }
         Properties p = new Properties();
         try (InputStream in = Files.newInputStream(file)) {
             p.load(in);
@@ -79,11 +80,11 @@ public final class Config {
                 } catch (RuntimeException ignored) {
                 }
             }
-            if (persists(m)
-                    && Boolean.parseBoolean(p.getProperty(m.getName() + ".enabled", "false"))) {
+            if (Boolean.parseBoolean(p.getProperty(m.getName() + ".enabled", "false"))) {
                 m.enable();
             }
         }
+        loaded = true;
     }
 
     private static int i(Properties p, String key, int def) {

@@ -36,33 +36,49 @@ public class GuiTest implements FabricClientGameTest {
 
             ctx.runOnClient(mc -> mc.setScreen(new HorizonScreen()));
             ctx.waitTicks(10);
-            shot("gui");
             int row = index("COMBAT", "KillAura");
             click(150, 42 + 23 * row, 1);
-            ctx.waitTicks(5);
-            shot("settings");
+            shot("popup");
             move(330, 120);
             ctx.getInput().scroll(-3);
             ctx.waitTicks(5);
-            System.out.println("GUITEST setScrollWheel=" + settingScroll());
+            System.out.println("GUITEST popupScroll=" + settingScroll());
             click(150, 42 + 23 * row, 1);
-            System.out.println("GUITEST panelClosed=" + ctx.computeOnClient(mc -> selected() == null));
-            // module toggle by left click on the first combat module
-            String first = first("COMBAT");
-            boolean before = ctx.computeOnClient(mc -> module(first).isEnabled());
-            click(150, 42, 0);
-            System.out.println("GUITEST toggle " + first + " " + before + "->" + ctx.computeOnClient(mc -> module(first).isEnabled()));
-            click(150, 42, 0);
-
-            click(30, 200, 0);
-            screen("afterHudClick");
-            for (int i = 0; i < 10; i++) click(110, 48 + 17 * i, 0);
-            ctx.waitTicks(30);
+            System.out.println("GUITEST closedByRightClick=" + ctx.computeOnClient(mc -> selected() == null));
+            click(150, 42 + 23 * row, 1);
+            click(4 + 419 - 6 - 10, 18, 0);
+            System.out.println("GUITEST closedByX=" + ctx.computeOnClient(mc -> selected() == null));
+            // beside the GUI on a wide screen
+            ctx.runOnClient(mc -> { mc.options.getGuiScale().setValue(1); mc.onResolutionChanged(); });
+            ctx.waitTicks(5);
             ctx.runOnClient(mc -> {
-                for (HudModule h : HudEditorScreen.elements()) {
-                    System.out.println("GUITEST element " + h.getName() + " on=" + h.isEnabled() + " at " + h.x() + "," + h.y() + " " + h.width() + "x" + h.height());
+                try {
+                    var f = HorizonScreen.class.getDeclaredField("SELECTED");
+                    f.setAccessible(true);
+                    ((Module[]) f.get(null))[0] = module("KillAura");
+                } catch (ReflectiveOperationException e) {
+                    throw new AssertionError(e);
                 }
             });
+            shot("beside");
+            ctx.runOnClient(mc -> { mc.options.getGuiScale().setValue(0); mc.onResolutionChanged(); mc.setScreen(null); });
+            ctx.waitTicks(5);
+
+            // toggling by key bind writes a chat line and saves
+            ctx.runOnClient(mc -> {
+                module("KillAura").setKeyBind(GLFW.GLFW_KEY_R);
+                module("Fullbright").setKeyBind(GLFW.GLFW_KEY_G);
+                hud("Keybinds").enable();
+                hud("TargetHUD").enable();
+                hud("FPS").enable();
+                module("Speed").toggle();
+                module("Speed").toggle();
+            });
+            ctx.getInput().pressKey(GLFW.GLFW_KEY_R);
+            ctx.waitTicks(10);
+            System.out.println("GUITEST killAuraByKey=" + ctx.computeOnClient(mc -> module("KillAura").isEnabled()));
+            ctx.runOnClient(mc -> mc.setScreen(new HudEditorScreen()));
+            ctx.waitTicks(10);
             shot("editor");
             ctx.runOnClient(mc -> {
                 var list = HudEditorScreen.elements();
@@ -73,44 +89,25 @@ public class GuiTest implements FabricClientGameTest {
                         System.out.println("GUITEST overlap " + p.getName() + " / " + q.getName());
                 }
             });
-            // right click the TargetHUD card itself, then drag its Opacity and Scale sliders
+            // opacity 0 through the slider of the right-clicked card
             click(380, 200, 1);
-            shot("options");
-            double[] old = ctx.computeOnClient(mc -> new double[]{num("TargetHUD", "Opacity"), num("TargetHUD", "Scale"), hud("TargetHUD").width()});
-            drag(198, 68, 160, 68);
-            drag(150, 100, 185, 100);
-            ctx.waitTicks(10);
-            System.out.println("GUITEST sliders opacity " + old[0] + "->" + ctx.computeOnClient(mc -> num("TargetHUD", "Opacity"))
-                + " scale " + old[1] + "->" + ctx.computeOnClient(mc -> num("TargetHUD", "Scale"))
-                + " width " + old[2] + "->" + ctx.computeOnClient(mc -> hud("TargetHUD").width()));
-            shot("sliders");
-            // drag the FPS element
-            int[] fps = ctx.computeOnClient(mc -> new int[]{hud("FPS").x(), hud("FPS").y()});
-            drag(fps[0] + 5, fps[1] + 5, fps[0] + 225, fps[1] + 45);
-            System.out.println("GUITEST fpsDrag " + fps[0] + "," + fps[1] + " -> " + ctx.computeOnClient(mc -> hud("FPS").x() + "," + hud("FPS").y()));
-            ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
-            ctx.waitTicks(5);
-            screen("afterEsc");
-            ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
-            ctx.waitTicks(30);
-            screen("afterSecondEsc");
-            ctx.getInput().holdKey(o -> o.forwardKey);
-            ctx.waitTicks(5);
-            shot("ingame");
-            ctx.getInput().releaseKey(o -> o.forwardKey);
-            Path cfg = FabricLoader.getInstance().getConfigDir().resolve("horizon.properties");
-            try {
-                for (String line : Files.readAllLines(cfg)) {
-                    if (line.startsWith("FPS.") || line.startsWith("TargetHUD.enabled")) System.out.println("GUITEST cfg " + line);
-                }
-            } catch (Exception e) {
-                System.out.println("GUITEST cfg error " + e);
-            }
-            ctx.runOnClient(mc -> mc.setScreen(new HorizonScreen()));
-            click(30, 221, 0);
-            ctx.waitTicks(10);
-            shot("colors");
+            int py = ctx.computeOnClient(mc -> ((HudEditorScreen) mc.currentScreen).panelY());
+            drag(200, py + 14 + 17 * 2 + 8, 100, py + 14 + 17 * 2 + 8);
+            System.out.println("GUITEST opacity=" + ctx.computeOnClient(mc -> num("TargetHUD", "BG Opacity")));
+            shot("nobg");
             ctx.runOnClient(mc -> mc.setScreen(null));
+            ctx.waitTicks(10);
+            shot("ingame");
+
+            // what a restart would read back
+            ctx.runOnClient(mc -> {
+                dev.horizon.Config.save();
+                module("KillAura").disable();
+                module("Keybinds").disable();
+                dev.horizon.Config.load();
+                System.out.println("GUITEST reload KillAura=" + module("KillAura").isEnabled() + " Keybinds=" + module("Keybinds").isEnabled()
+                    + " opacity=" + num("TargetHUD", "BG Opacity"));
+            });
         }
     }
 
