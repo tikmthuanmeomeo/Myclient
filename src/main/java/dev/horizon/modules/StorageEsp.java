@@ -17,7 +17,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.world.chunk.WorldChunk;
 import net.minecraft.world.debug.gizmo.GizmoDrawing;
-import net.minecraft.world.debug.gizmo.DrawStyle;
+import net.minecraft.client.render.DrawStyle;
 
 /** A coloured box around each chosen storage block, visible through walls, with a tracer from the crosshair. */
 public final class StorageEsp extends Module {
