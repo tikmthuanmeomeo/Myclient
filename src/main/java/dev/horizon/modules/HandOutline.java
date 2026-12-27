@@ -30,7 +30,7 @@ import net.minecraft.util.Identifier;
 public final class HandOutline extends Module {
     private static HandOutline instance;
 
-    private final NumberSetting width = addSetting(new NumberSetting("Width", "Thickness of the line in pixels", 2.0, 1.0, 6.0, 1.0));
+    private final NumberSetting width = addSetting(new NumberSetting("Width", "Thickness of the line in pixels", 3.0, 1.0, 6.0, 1.0));
     private final NumberSetting fill = addSetting(new NumberSetting("Fill", "Tint over the hand, %", 0.0, 0.0, 60.0, 5.0));
     private final BooleanSetting white = addSetting(new BooleanSetting("White", "White line instead of the client colour", false));
 
