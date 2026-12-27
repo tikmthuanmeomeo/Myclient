@@ -72,7 +72,7 @@ public class MainMenuScreen extends Screen {
         for (int i = 0; i < BUTTONS.length; i++) {
             hover[i] += ((over == i ? 1f : 0f) - hover[i]) * 0.25f;
             int y = buttonY(i);
-            Draw.rounded(ctx, LEFT, y, LEFT + BUTTON_W, y + BUTTON_H, 7, Draw.lerp(0x66101820, 0x99405868, hover[i]));
+            Draw.rounded(ctx, LEFT, y, LEFT + BUTTON_W, y + BUTTON_H, 7, Draw.lerp(0xB0121E2A, 0xE0355A6C, hover[i]));
             ctx.drawText(textRenderer, Text.literal(BUTTONS[i]).setStyle(LABEL), LEFT + 10 + Math.round(hover[i] * 3), y + 7, 0xFFF4F4F0, false);
         }
         String hello = "Xin chào, " + client.getSession().getUsername();
