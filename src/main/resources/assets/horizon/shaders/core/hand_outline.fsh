@@ -1,7 +1,6 @@
 #version 150
 
 uniform sampler2D DepthSampler;
-uniform sampler2D MaskSampler;
 
 layout(std140) uniform Data {
     vec4 Color;
@@ -42,21 +41,15 @@ void main() {
     float width = Params.x;
     if (style == 2) width *= 0.65 + 0.35 * sin(time * 4.0);
     if (style == 3) width *= 0.75 + 0.45 * abs(sin(gl_FragCoord.x * 0.09 + time * 7.0) * sin(gl_FragCoord.y * 0.05 - time * 9.0));
-    // combine the rows above and below from the first pass
-    ivec2 cell = ivec2(gl_FragCoord.xy) / 2;
-    ivec2 maskSize = textureSize(MaskSampler, 0);
-    int radius = int(ceil(width / 2.0));
+    // 16 directions, 10 distances: find the closest hand pixel
     float best = 1000.0;
-    for (int y = -radius; y <= radius; y++) {
-        float v = texelFetch(MaskSampler, clamp(cell + ivec2(0, y), ivec2(0), maskSize - 1), 0).r;
-        if (v < 0.99) best = min(best, 2.0 * length(vec2(v * 64.0, float(y))));
-    }
-    if (best > width + 1.0) discard;
-    // half resolution is soft: find the sharp edge next to the hand at full resolution
-    if (best <= 4.0) {
-        best = max(best, 3.0);
-        for (int r = 2; r >= 1; r--) {
-            if (isHand(p + ivec2(r, 0), size) || isHand(p - ivec2(r, 0), size) || isHand(p + ivec2(0, r), size) || isHand(p - ivec2(0, r), size)) best = float(r);
+    for (int i = 0; i < 16; i++) {
+        float a = 6.2831853 * float(i) / 16.0;
+        vec2 dir = vec2(cos(a), sin(a));
+        for (int s = 1; s <= 10; s++) {
+            float d = max(1.0, width * float(s) / 10.0);
+            if (d >= best) break;
+            if (isHand(p + ivec2(floor(dir * d + 0.5)), size)) { best = d; break; }
         }
     }
     if (best > 999.0) discard;
