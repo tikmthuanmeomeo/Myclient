@@ -32,8 +32,10 @@ public final class MovementFix {
 
     public static void apply(ClientPlayerEntity p) {
         if (p == null || p.input == null) return;
-        if (dev.horizon.modules.CameraModules.FREE_CAM.isRuntimeActive()) {
-            p.input.playerInput = new PlayerInput(false, false, false, false, false, false, false);
+        if (dev.horizon.modules.AutoTotem.isLocked() || dev.horizon.modules.CameraModules.FREE_CAM.isRuntimeActive()) {
+            // Shift may stay held while standing for a totem
+            boolean sneak = dev.horizon.modules.AutoTotem.isLocked() && p.input.playerInput.sneak();
+            p.input.playerInput = new PlayerInput(false, false, false, false, false, sneak, false);
             setMove(p.input, Vec2f.ZERO);
             p.setSprinting(false);
             return;

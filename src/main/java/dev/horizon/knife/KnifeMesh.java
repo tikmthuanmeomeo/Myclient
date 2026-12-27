@@ -1,149 +1,86 @@
 package dev.horizon.knife;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.VertexConsumer;
-import org.joml.Matrix4f;
+import net.minecraft.client.util.math.MatrixStack;
 
 /**
- * Voxel model turned into flat coloured quads. Only exposed faces exist, they are grouped by direction so whole
- * directions that face away from the camera can be skipped, and the colours are baked once per palette.
+ * A knife made of bevelled ribbons: each part is a list of cross sections (spine point, edge point), thickened
+ * towards the middle, so blades have a flat, a spine bevel and a bright ground edge instead of blocky voxels.
  */
 public final class KnifeMesh {
-    private static final float[] FACE_SHADE = {0.80f, 0.68f, 1.00f, 0.52f, 0.86f, 0.64f};
-    private static final int STRIDE = 14;
-    private final float[] quads;
-    private final int[] faceStart;
-    private int[] baked;
-    private int[] bakedFor;
+    private record Quad(float[] xyz, float nx, float ny, float nz, int ink, float shade) { }
 
-    private KnifeMesh(float[] quads, int[] faceStart) {
-        this.quads = quads;
-        this.faceStart = faceStart;
-    }
-
-    private static int lerpRgb(int a, int b, float t) {
-        int r = Math.round(((a >> 16) & 0xFF) + (((b >> 16) & 0xFF) - ((a >> 16) & 0xFF)) * t);
-        int g = Math.round(((a >> 8) & 0xFF) + (((b >> 8) & 0xFF) - ((a >> 8) & 0xFF)) * t);
-        int bl = Math.round((a & 0xFF) + ((b & 0xFF) - (a & 0xFF)) * t);
-        return 0xFF000000 | r << 16 | g << 8 | bl;
-    }
-
-    private void bake(int[] palette) {
-        int count = this.faceStart[6];
-        int[] out = new int[count];
-        for (int q = 0; q < count; ++q) {
-            int base = q * STRIDE;
-            int ink = Math.max(0, Math.min(palette.length - 1, (int) this.quads[base + 12]));
-            float brightness = this.quads[base + 13];
-            int argb = palette[ink];
-            int r = Math.min(255, Math.round(((argb >> 16) & 0xFF) * brightness));
-            int g = Math.min(255, Math.round(((argb >> 8) & 0xFF) * brightness));
-            int b = Math.min(255, Math.round((argb & 0xFF) * brightness));
-            out[q] = 0xFF000000 | r << 16 | g << 8 | b;
-        }
-        this.baked = out;
-        this.bakedFor = palette;
-    }
+    private final List<Quad> quads = new ArrayList<>();
 
     /**
-     * Adds the quads of every face direction set in faceMask (bit = face index) to the consumer.
-     * Blade metal (ink 0..2) is blended toward tint by tintK, used for the cyan glow during a slash.
+     * @param s      cross sections {topX, topY, bottomX, bottomY}
+     * @param thick  half thickness in the middle
+     * @param bevelTop and bevelBottom: share of the width used by each bevel
      */
-    public void emit(VertexConsumer consumer, Matrix4f position, int[] palette, int faceMask, int tint, float tintK) {
-        if (this.bakedFor != palette) this.bake(palette);
-        int[] colors = this.baked;
-        for (int face = 0; face < 6; ++face) {
-            if ((faceMask & 1 << face) == 0) continue;
-            for (int q = this.faceStart[face]; q < this.faceStart[face + 1]; ++q) {
-                int base = q * STRIDE;
-                int color = colors[q];
-                if (tintK > 0.0f && this.quads[base + 12] <= 2.0f) color = lerpRgb(color, tint, tintK);
-                for (int v = 0; v < 4; ++v) {
-                    consumer.vertex(position, this.quads[base + v * 3], this.quads[base + v * 3 + 1], this.quads[base + v * 3 + 2]).color(color);
-                }
+    KnifeMesh ribbon(float[][] s, float thick, float bevelTop, float bevelBottom, int topInk, int flatInk, int bottomInk) {
+        for (int i = 0; i + 1 < s.length; i++) {
+            float[] a = s[i], b = s[i + 1];
+            // brightness runs along the part like light sliding over steel
+            float glide = 0.90f + 0.16f * (float) Math.sin(i * 0.55f);
+            for (int side = 1; side >= -1; side -= 2) {
+                float z = 0.5f + side * thick, mid = 0.5f + side * thick * 0.15f;
+                float[] a1 = across(a, bevelTop), a2 = across(a, 1f - bevelBottom);
+                float[] b1 = across(b, bevelTop), b2 = across(b, 1f - bevelBottom);
+                add(a[0], a[1], mid, b[0], b[1], mid, b1[0], b1[1], z, a1[0], a1[1], z, side, topInk, 0.82f * glide);
+                add(a1[0], a1[1], z, b1[0], b1[1], z, b2[0], b2[1], z, a2[0], a2[1], z, side, flatInk, (side > 0 ? 1.0f : 0.8f) * glide);
+                add(a2[0], a2[1], z, b2[0], b2[1], z, b[2], b[3], mid, a[2], a[3], mid, side, bottomInk, 1.08f * glide);
             }
+            // close the thin rim of spine and edge
+            float near = 0.5f + thick * 0.15f, far = 0.5f - thick * 0.15f;
+            add(a[0], a[1], near, a[0], a[1], far, b[0], b[1], far, b[0], b[1], near, 1, topInk, 0.6f);
+            add(a[2], a[3], near, b[2], b[3], near, b[2], b[3], far, a[2], a[3], far, 1, bottomInk, 1.15f);
         }
+        return this;
     }
 
-    public static final class Voxels {
-        private final Map<Long, float[]> cells = new HashMap<>();
-
-        private static long key(int x, int y, int z) {
-            return ((long) (x & 0x1FFFFF)) << 42 | ((long) (y & 0x1FFFFF)) << 21 | (long) (z & 0x1FFFFF);
+    /** A small raised diamond, used for pins and gems. */
+    KnifeMesh pin(float x, float y, float r, float thick, int ink) {
+        for (int side = 1; side >= -1; side -= 2) {
+            float z = 0.5f + side * thick;
+            add(x - r, y, z, x, y - r, z, x + r, y, z, x, y + r, z, side, ink, side > 0 ? 1.1f : 0.85f);
         }
+        return this;
+    }
 
-        public void set(int x, int y, int z, int ink, float shade) {
-            this.cells.put(key(x, y, z), new float[]{ink, shade});
-        }
+    private static float[] across(float[] section, float t) {
+        return new float[]{section[0] + (section[2] - section[0]) * t, section[1] + (section[3] - section[1]) * t};
+    }
 
-        public boolean filled(int x, int y, int z) {
-            return this.cells.containsKey(key(x, y, z));
-        }
+    private void add(float x1, float y1, float z1, float x2, float y2, float z2, float x3, float y3, float z3,
+                     float x4, float y4, float z4, int side, int ink, float shade) {
+        float ux = x3 - x1, uy = y3 - y1, uz = z3 - z1, vx = x4 - x2, vy = y4 - y2, vz = z4 - z2;
+        float nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (len < 1.0e-5f) return;
+        // normals point away from the middle plane
+        float flip = nz * side < 0 ? -1f : 1f;
+        quads.add(new Quad(new float[]{x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4},
+            nx / len * flip, ny / len * flip, nz / len * flip, ink, shade));
+    }
 
-        /** The two arguments (blade span used by the original shine effect) are not needed for flat colours. */
-        public KnifeMesh mesh(float bladeFrom, float bladeTo) {
-            List<List<float[]>> byFace = new ArrayList<>();
-            for (int i = 0; i < 6; ++i) byFace.add(new ArrayList<>());
-            for (Map.Entry<Long, float[]> entry : this.cells.entrySet()) {
-                long k = entry.getKey();
-                int x = signExtend((int) ((k >> 42) & 0x1FFFFF));
-                int y = signExtend((int) ((k >> 21) & 0x1FFFFF));
-                int z = signExtend((int) (k & 0x1FFFFF));
-                float ink = entry.getValue()[0];
-                float shade = entry.getValue()[1];
-                for (int face = 0; face < 6; ++face) {
-                    int axis = face / 2;
-                    int sign = face % 2 == 0 ? 1 : -1;
-                    int nx = x + (axis == 0 ? sign : 0);
-                    int ny = y + (axis == 1 ? sign : 0);
-                    int nz = z + (axis == 2 ? sign : 0);
-                    if (this.filled(nx, ny, nz)) continue;
-                    byFace.get(face).add(quad(x, y, z, axis, sign, ink, shade * FACE_SHADE[face]));
-                }
+    /** Blade metal (ink 0..2) is blended toward tint by tintK, used for the glow during a slash. */
+    public void emit(VertexConsumer consumer, MatrixStack.Entry entry, int[] palette, int tint, float tintK, int light) {
+        for (Quad q : quads) {
+            int argb = palette[Math.max(0, Math.min(palette.length - 1, q.ink))];
+            float r = ((argb >> 16) & 255) * q.shade, g = ((argb >> 8) & 255) * q.shade, b = (argb & 255) * q.shade;
+            if (tintK > 0f && q.ink <= 2) {
+                r += (((tint >> 16) & 255) - r) * tintK;
+                g += (((tint >> 8) & 255) - g) * tintK;
+                b += ((tint & 255) - b) * tintK;
             }
-            int total = 0;
-            int[] start = new int[7];
-            for (int f = 0; f < 6; ++f) {
-                start[f] = total;
-                total += byFace.get(f).size();
+            int color = 0xFF000000 | Math.min(255, (int) r) << 16 | Math.min(255, (int) g) << 8 | Math.min(255, (int) b);
+            for (int v = 0; v < 4; v++) {
+                consumer.vertex(entry, q.xyz[v * 3], q.xyz[v * 3 + 1], q.xyz[v * 3 + 2]).color(color).texture(0.5f, 0.5f)
+                    .overlay(OverlayTexture.DEFAULT_UV).light(light).normal(entry, q.nx, q.ny, q.nz);
             }
-            start[6] = total;
-            float[] all = new float[total * STRIDE];
-            int at = 0;
-            for (int f = 0; f < 6; ++f) {
-                for (float[] q : byFace.get(f)) {
-                    System.arraycopy(q, 0, all, at, STRIDE);
-                    at += STRIDE;
-                }
-            }
-            return new KnifeMesh(all, start);
-        }
-
-        private static int signExtend(int v) {
-            return (v << 11) >> 11;
-        }
-
-        private static float[] quad(int x, int y, int z, int axis, int sign, float ink, float brightness) {
-            float[] pos = {x, y, z};
-            pos[axis] += sign > 0 ? 1.0f : 0.0f;
-            int u = (axis + 1) % 3;
-            int w = (axis + 2) % 3;
-            float[] q = new float[STRIDE];
-            float[][] corners = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
-            for (int c = 0; c < 4; ++c) {
-                float[] p = {pos[0], pos[1], pos[2]};
-                p[u] += corners[c][0];
-                p[w] += corners[c][1];
-                q[c * 3] = p[0];
-                q[c * 3 + 1] = p[1];
-                q[c * 3 + 2] = p[2];
-            }
-            q[12] = ink;
-            q[13] = brightness;
-            return q;
         }
     }
 }

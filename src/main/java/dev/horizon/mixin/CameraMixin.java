@@ -57,4 +57,10 @@ public abstract class CameraMixin {
             moveBy(-clipToSpace(4.0f), 0.0f, 0.0f);
         }
     }
+
+    @org.spongepowered.asm.mixin.injection.Inject(method = "method_19318", at = @org.spongepowered.asm.mixin.injection.At("HEAD"), cancellable = true, require = 1)
+    private void horizon$viewClip(float wanted, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Float> cir) {
+        Float distance = dev.horizon.modules.ViewClip.distance();
+        if (distance != null) cir.setReturnValue(distance);
+    }
 }

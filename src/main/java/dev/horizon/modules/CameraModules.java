@@ -58,7 +58,7 @@ public final class CameraModules {
     }
 
     public static final class FreeCam extends Detached {
-        private static final double SPEED = 12.0;
+        private final NumberSetting speed = addSetting(new NumberSetting("Speed", "Blocks per second (sprint key is 2.5x faster)", 12.0, 1.0, 60.0, 1.0));
         private Vec3d pos = Vec3d.ZERO;
         private long last;
 
@@ -82,7 +82,7 @@ public final class CameraModules {
                 double s = axis(mc.options.leftKey.isPressed(), mc.options.rightKey.isPressed());
                 double up = axis(mc.options.jumpKey.isPressed(), mc.options.sneakKey.isPressed());
                 double r = Math.toRadians(yaw);
-                double step = SPEED * dt * (mc.options.sprintKey.isPressed() ? 2.5 : 1.0);
+                double step = speed.getValue() * dt * (mc.options.sprintKey.isPressed() ? 2.5 : 1.0);
                 pos = pos.add((-Math.sin(r) * f + Math.cos(r) * s) * step, up * step, (Math.cos(r) * f + Math.sin(r) * s) * step);
             }
             return pos;
@@ -122,6 +122,13 @@ public final class CameraModules {
             Perspective view = mc.options.getPerspective();
             // start fresh after a pause, a new world or an enormous jump
             if (follow == null || world != mc.world || lastWanted.squaredDistanceTo(wanted) > 200.0 * 200.0) {
+                follow = wanted;
+                offset = Vec3d.ZERO;
+                yaw = wantedYaw;
+                pitch = wantedPitch;
+                yawOffset = pitchOffset = 0;
+            } else if (view != perspective && !(perspective == Perspective.FIRST_PERSON && view == Perspective.THIRD_PERSON_BACK)) {
+                // other view changes cut instantly
                 follow = wanted;
                 offset = Vec3d.ZERO;
                 yaw = wantedYaw;

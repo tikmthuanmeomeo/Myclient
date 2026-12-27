@@ -66,7 +66,7 @@ public class Horizon implements ClientModInitializer {
             new MoveFix(), new KeepSprint(), new Speed(), new AutoBuff());
         mm.register(new dev.horizon.modules.KeyPearl(), new dev.horizon.modules.FeetPlace(), new dev.horizon.modules.SpeedMine(),
             dev.horizon.modules.CameraModules.SMOOTH, dev.horizon.modules.CameraModules.FREE_CAM, dev.horizon.modules.CameraModules.FREE_LOOK,
-            new dev.horizon.modules.HandOutline());
+            new dev.horizon.modules.HandOutline(), new dev.horizon.modules.ViewClip(), new dev.horizon.modules.Sky());
         mm.register(dev.horizon.modules.HudElements.create());
         Config.load();
         ClientLifecycleEvents.CLIENT_STOPPING.register(c -> Config.save());

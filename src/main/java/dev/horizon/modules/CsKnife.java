@@ -32,11 +32,7 @@ public final class CsKnife extends Module {
     private static final long INSPECT_MS = 2300L;
     private static final long RECORD_GAP_NANOS = 7_000_000L;
     private static final int CYAN = 0x5CF2FF;
-    private static final Vector3f[] NORMALS = {
-        new Vector3f(1, 0, 0), new Vector3f(-1, 0, 0), new Vector3f(0, 1, 0), new Vector3f(0, -1, 0), new Vector3f(0, 0, 1), new Vector3f(0, 0, -1)
-    };
-    /** Direction from the knife toward the camera in hand space (the hand sits at 0.56, -0.52, -0.72 in view space). */
-    private static final Vector3f TO_CAM = new Vector3f(-0.533f, 0.495f, 0.686f);
+    private static final net.minecraft.util.Identifier WHITE = net.minecraft.util.Identifier.of("horizon", "textures/white.png");
 
     private final ModeSetting knife = addSetting(new ModeSetting("Knife", "Which knife to hold", KnifeStyle.BUTTERFLY, KnifeStyle.BUTTERFLY, KnifeStyle.KARAMBIT, KnifeStyle.KATANA));
     private final ModeSetting applyTo = addSetting(new ModeSetting("Apply To", "Which held items become the knife", "Swords", "Swords", "Any Item"));
@@ -66,6 +62,9 @@ public final class CsKnife extends Module {
     private float slashDir = 1.0f;
     private float slashAmp = 1.0f;
     private float lastSwing;
+    // the slash runs on its own clock: vanilla's 0.3 s swing is too short to read
+    private static final long SLASH_NANOS = 460_000_000L;
+    private long slashStart;
     private float sparkAccum;
     private int combo = -1;
     private boolean burstDone = true;
@@ -77,7 +76,7 @@ public final class CsKnife extends Module {
     private KnifeStyle style;
 
     public CsKnife() {
-        super("CS Knife", "Holds a Counter-Strike style knife (simplified: no texture, flat colours)", Category.VISUAL, -1);
+        super("CS Knife", "Holds a Counter-Strike style knife with a slash combo", Category.VISUAL, -1);
         this.trailOpacity.visibleWhen(() -> this.trail.getValue());
     }
 
@@ -129,7 +128,8 @@ public final class CsKnife extends Module {
     }
 
     public boolean accepts(AbstractClientPlayerEntity player, ItemStack stack) {
-        if (failed || player != MinecraftClient.getInstance().player || stack.isEmpty() || player.isUsingItem()) return false;
+        if (failed || player != MinecraftClient.getInstance().player || stack.isEmpty()) return false;
+        if (player.isUsingItem() && player.getActiveHand() == net.minecraft.util.Hand.MAIN_HAND) return false;
         return this.applyTo.is("Any Item") || stack.isIn(ItemTags.SWORDS);
     }
 
@@ -151,19 +151,15 @@ public final class CsKnife extends Module {
     private void beginSlash() {
         ++this.combo;
         Random r = this.fx.random();
-        switch (this.combo & 3) {
-            case 0 -> {
-                this.variant = SlashMotion.DIAGONAL;
-                this.slashDir = 1.0f;
-            }
+        this.slashDir = 1.0f;
+        switch (this.combo % 5) {
+            case 0 -> this.variant = SlashMotion.DIAGONAL;
             case 1 -> {
                 this.variant = SlashMotion.DIAGONAL;
                 this.slashDir = -1.0f;
             }
-            case 2 -> {
-                this.variant = SlashMotion.HORIZONTAL;
-                this.slashDir = (this.combo >> 2 & 1) == 0 ? 1.0f : -1.0f;
-            }
+            case 2 -> this.variant = SlashMotion.UPPERCUT;
+            case 3 -> this.variant = r.nextBoolean() ? SlashMotion.HORIZONTAL : SlashMotion.STAB;
             default -> {
                 this.variant = SlashMotion.FINISHER;
                 this.slashDir = r.nextBoolean() ? 1.0f : -1.0f;
@@ -180,17 +176,6 @@ public final class CsKnife extends Module {
         return (float) Math.toRadians(degrees);
     }
 
-    /** Which face directions of the voxel model can face the camera (bit = face index); the rest are skipped. */
-    private int faceMask() {
-        int mask = 0;
-        for (int f = 0; f < 6; ++f) {
-            this.tmp.set(NORMALS[f]);
-            this.modelM.transformDirection(this.tmp).normalize();
-            if (this.tmp.dot(TO_CAM) > -0.25f) mask |= 1 << f;
-        }
-        return mask;
-    }
-
     /** Draws the knife in the main-hand slot: deploy flip, combo slashes with glow, trail and sparks, inspect. */
     public void render(float swing, float equip, MatrixStack matrices, OrderedRenderCommandQueue queue, int light) {
         KnifeStyle style = this.style();
@@ -198,16 +183,26 @@ public final class CsKnife extends Module {
         long now = System.nanoTime();
         float dt = this.lastNanos == 0L ? 0.016f : Math.min(0.05f, (now - this.lastNanos) * 1.0e-9f);
         this.lastNanos = now;
-        boolean swinging = swing > 0.0f;
-        if (swinging && this.lastSwing <= 0.0f) this.beginSlash();
+        if (swing > 0.0f && (this.lastSwing <= 0.0f || swing < this.lastSwing - 0.3f)) {
+            this.beginSlash();
+            this.slashStart = now;
+        }
         this.lastSwing = swing;
+        float progress = (now - this.slashStart) / (float) SLASH_NANOS;
+        boolean swinging = this.slashStart != 0L && progress < 1.0f;
+        float slash = swinging ? progress : 0.0f;
 
         float env = 0.0f;
         this.animM.identity();
         if (swinging) {
-            SlashMotion.sample(this.variant, swing, this.slashDir, this.slashAmp, this.pose);
-            env = SlashMotion.envelope(this.variant, swing);
+            SlashMotion.sample(this.variant, slash, this.slashDir, this.slashAmp, this.pose);
+            env = SlashMotion.envelope(this.variant, slash);
             this.animM.translate(this.pose[0], this.pose[1], this.pose[2]).rotateZ(rad(this.pose[3])).rotateY(rad(this.pose[4])).rotateX(rad(this.pose[5]));
+        }
+        if (!swinging && this.inspectStart < 0L) {
+            // slow breathing so the knife is never frozen
+            float t = (now % 6_000_000_000L) / 6.0e9f * (float) (Math.PI * 2.0);
+            this.animM.translate(0.0f, MathHelper.sin(t) * 0.006f, 0.0f).rotateZ(rad(MathHelper.sin(t) * 1.6f)).rotateY(rad(MathHelper.cos(t) * 2.2f));
         }
         if (equip > 0.0f) {
             this.animM.rotateZ(rad(equip * style.flip));
@@ -227,7 +222,7 @@ public final class CsKnife extends Module {
         boolean wantTrail = this.trail.getValue();
         boolean wantParticles = this.particles.getValue();
         if (swinging) {
-            this.recordEffects(style, now, dt, swing, env, wantTrail, wantParticles);
+            this.recordEffects(style, now, dt, slash, env, wantTrail, wantParticles);
         } else {
             this.havePrev = false;
         }
@@ -236,17 +231,17 @@ public final class CsKnife extends Module {
         matrices.push();
         try {
             matrices.translate(0.56f, -0.52f + equip * -0.6f, -0.72f);
-            final int mask = this.faceMask();
             final int[] colors = this.palette;
-            final float tintK = 0.55f * env;
+            final float tintK = 0.45f * env;
+            final int lit = light;
             matrices.push();
             try {
                 matrices.multiplyPositionMatrix(this.modelM);
-                queue.submitCustom(matrices, RenderLayers.debugQuads(), (entry, consumer) -> {
+                // an entity layer writes depth, so the knife sorts correctly and Hand Outline can trace it
+                queue.submitCustom(matrices, RenderLayers.entityCutoutNoCull(WHITE), (entry, consumer) -> {
                     try {
-                        Matrix4f position = entry.getPositionMatrix();
                         for (KnifeMesh part : style.parts) {
-                            part.emit(consumer, position, colors, mask, CYAN, tintK);
+                            part.emit(consumer, entry, colors, CYAN, tintK, lit);
                         }
                     } catch (Throwable t) {
                         fail(t);
