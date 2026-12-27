@@ -39,31 +39,49 @@ public class FeatureTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
         ctx = context;
-        ctx.runOnClient(mc -> mc.setScreen(new dev.horizon.gui.MainMenuScreen()));
-        ctx.waitTicks(30);
-        shot("menu");
-        // Options button, then back
+        ctx.runOnClient(mc -> {
+            var list = new net.minecraft.client.option.ServerList(mc);
+            for (int i = 0; i < 12; i++) list.add(new net.minecraft.client.network.ServerInfo("Server " + i, "127.0.0.1:" + (25000 + i),
+                net.minecraft.client.network.ServerInfo.ServerType.OTHER), false);
+            list.saveFile();
+            mc.setScreen(new dev.horizon.gui.ServerListScreen(new dev.horizon.gui.MainMenuScreen()));
+        });
+        ctx.waitTicks(40);
+        shot("servers");
         double sc = ctx.computeOnClient(mc -> (double) mc.getWindow().getScaleFactor());
+        int w = ctx.computeOnClient(mc -> mc.getWindow().getScaledWidth());
         int h = ctx.computeOnClient(mc -> mc.getWindow().getScaledHeight());
-        int top = Math.max(4, (h - (30 + 5 * 27 + 18)) / 2);
-        ctx.getInput().setCursorPos(60 * sc, (top + 30 + 3 * 27 + 11) * sc);
+        int pw = Math.min(380, w - 16), ph = Math.min(300, h - 16), px = (w - pw) / 2, py = (h - ph) / 2;
+        ctx.getInput().setCursorPos((px + pw - 11) * sc, (py + 36) * sc);
         ctx.waitTick();
-        ctx.getInput().pressMouse(0);
-        ctx.waitTicks(5);
-        System.out.println("FEAT menu clicked=" + ctx.computeOnClient(mc -> mc.currentScreen.getClass().getName()));
+        ctx.getInput().holdMouse(0);
+        ctx.waitTicks(2);
+        ctx.getInput().setCursorPos((px + pw - 11) * sc, (py + ph - 40) * sc);
+        ctx.waitTicks(2);
+        ctx.getInput().releaseMouse(0);
+        shot("scrolled");
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             sp = world;
             sp.getClientWorld().waitForChunksRender();
+            cmd("item replace entity @a hotbar.0 with diamond_sword");
             ctx.waitTicks(20);
-            ctx.runOnClient(mc -> {
-                module("KillAura").enable();
-                module("AutoTotem").enable();
-                mc.setScreen(new dev.horizon.gui.HorizonScreen());
-            });
+            shot("hand_off");
+            on("Hand Outline");
             ctx.waitTicks(20);
-            shot("gui");
-            ctx.runOnClient(mc -> mc.setScreen(null));
+            shot("hand_sword");
+            ctx.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(1));
+            ctx.waitTicks(20);
+            shot("hand_empty");
+            off("Hand Outline");
         }
+        ctx.runOnClient(mc -> mc.setScreen(new dev.horizon.gui.WorldListScreen(new dev.horizon.gui.MainMenuScreen())));
+        ctx.waitTicks(30);
+        shot("worlds");
+        ctx.runOnClient(mc -> mc.setScreen(new net.minecraft.client.gui.screen.option.OptionsScreen(new dev.horizon.gui.MainMenuScreen(), mc.options)));
+        ctx.waitTicks(20);
+        shot("options");
+        ctx.runOnClient(mc -> mc.setScreen(new net.minecraft.client.gui.screen.TitleScreen()));
+        ctx.waitTicks(5);
     }
 
     private void shot(String name) {
