@@ -20,12 +20,16 @@ import net.minecraft.util.math.Vec3d;
 public final class AutoTotem extends Module {
     private static boolean locked;
 
-    private final NumberSetting stopTime = addSetting(new NumberSetting("Stop Time", "Ticks to keep standing after the swap (20 = 1 second)", 5.0, 1.0, 20.0, 1.0));
+    private final NumberSetting stopTime = addSetting(new NumberSetting("Hold Ticks", "Ticks to keep standing after the swap (20 = 1 second)", 1.0, 1.0, 20.0, 1.0));
+    private static AutoTotem instance;
+
     private Vec3d last;
+    private boolean still;
     private int hold;
 
     public AutoTotem() {
         super("AutoTotem", "Stops, then puts a totem in the off hand", Category.COMBAT, -1);
+        instance = this;
     }
 
     /** True while the player must not move or jump. */
@@ -43,24 +47,36 @@ public final class AutoTotem extends Module {
         }
         Vec3d now = p.getEntityPos();
         // only sideways movement counts: falling cannot be stopped
-        boolean still = last != null && Math.hypot(now.x - last.x, now.z - last.z) < 1.0e-3;
+        still = last != null && Math.hypot(now.x - last.x, now.z - last.z) < 1.0e-3;
         last = now;
         if (hold > 0) {
             if (--hold == 0) locked = false;
             else freeze(p);
             return;
         }
+        act(mc, p);
+    }
+
+    /** The totem just popped: react now instead of waiting for the next tick. */
+    public static void onPop() {
+        AutoTotem m = instance;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (m == null || !m.isRuntimeActive() || mc.player == null || mc.interactionManager == null || mc.getNetworkHandler() == null) return;
+        m.hold = 0;
+        m.act(mc, mc.player);
+    }
+
+    private void act(MinecraftClient mc, ClientPlayerEntity p) {
         ScreenHandler handler = p.currentScreenHandler;
         int slot = p.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING) ? -1 : totemSlot(p, handler);
         if (slot < 0) {
             locked = false;
             return;
         }
-        boolean wasLocked = locked;
         locked = true;
         freeze(p);
-        // swap only once the stopped position has been sent to the server
-        if (!wasLocked || !still) return;
+        // swap as soon as the player has not moved since the last tick, so the server already has them standing
+        if (!still) return;
         mc.interactionManager.clickSlot(handler.syncId, slot, 40, SlotActionType.SWAP, p);
         // never close something the player has open
         if (mc.currentScreen == null && handler == p.playerScreenHandler) {

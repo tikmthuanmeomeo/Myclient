@@ -19,7 +19,11 @@ public abstract class HudModule extends Module {
     private int lastX, lastY, lastW, lastH;
 
     protected HudModule(String name, String title, String description) {
-        super(name, description, Category.HUD, -1);
+        this(name, title, description, Category.HUD);
+    }
+
+    protected HudModule(String name, String title, String description, Category category) {
+        super(name, description, category, -1);
         this.title = title;
         posX.visibleWhen(() -> false);
         posY.visibleWhen(() -> false);

@@ -42,6 +42,13 @@ public class Horizon implements ClientModInitializer {
     public void onInitializeClient() {
         ClientLifecycleEvents.CLIENT_STARTED.register(this::start);
         ClientTickEvents.START_CLIENT_TICK.register(this::tick);
+        // the Status HUD replaces these vanilla elements while it is on
+        for (Identifier id : new Identifier[]{VanillaHudElements.HEALTH_BAR, VanillaHudElements.ARMOR_BAR, VanillaHudElements.FOOD_BAR,
+            VanillaHudElements.INFO_BAR, VanillaHudElements.EXPERIENCE_LEVEL}) {
+            HudElementRegistry.replaceElement(id, vanilla -> (ctx, tickCounter) -> {
+                if (!dev.horizon.modules.StatusHud.replacesVanilla()) vanilla.render(ctx, tickCounter);
+            });
+        }
         HudElementRegistry.attachElementAfter(
             VanillaHudElements.MISC_OVERLAYS,
             Identifier.of("horizon", "elements"),
@@ -66,7 +73,8 @@ public class Horizon implements ClientModInitializer {
             new MoveFix(), new KeepSprint(), new Speed(), new AutoBuff());
         mm.register(new dev.horizon.modules.KeyPearl(), new dev.horizon.modules.FeetPlace(), new dev.horizon.modules.SpeedMine(),
             dev.horizon.modules.CameraModules.SMOOTH, dev.horizon.modules.CameraModules.FREE_CAM, dev.horizon.modules.CameraModules.FREE_LOOK,
-            new dev.horizon.modules.HandOutline(), new dev.horizon.modules.ViewClip(), new dev.horizon.modules.Sky());
+            new dev.horizon.modules.HandOutline(), new dev.horizon.modules.ViewClip(), new dev.horizon.modules.Sky(),
+            new dev.horizon.modules.StatusHud());
         mm.register(dev.horizon.modules.HudElements.create());
         Config.load();
         ClientLifecycleEvents.CLIENT_STOPPING.register(c -> Config.save());
