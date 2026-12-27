@@ -8,7 +8,10 @@ import dev.zenoware.module.NumberSetting;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 
-/** Replaces the sky with a moving painted one. Drawn only where no block or cloud is. */
+/**
+ * Replaces the sky with a moving painted one. It is painted while the game draws its own sky, before the terrain, so the
+ * world covers it naturally and nothing that later clears the depth buffer can make it cover the world.
+ */
 public final class Sky extends Module {
     private static Sky instance;
     private static final String[] MODES = {"Aurora", "Galaxy", "Nebula", "Sunset", "Starry Night"};
@@ -28,8 +31,8 @@ public final class Sky extends Module {
         return instance != null && instance.isRuntimeActive();
     }
 
-    /** Called on the render thread when the world has been drawn and its depth is still there. */
-    public static void afterWorld() {
+    /** Called on the render thread in place of the vanilla sky. */
+    public static void paint() {
         if (!isOn()) return;
         Sky m = instance;
         MinecraftClient mc = MinecraftClient.getInstance();
