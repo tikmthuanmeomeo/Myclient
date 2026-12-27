@@ -1,7 +1,7 @@
 package dev.horizon;
 
 import dev.horizon.gui.HorizonScreen;
-import dev.horizon.modules.BaseFinder;
+import dev.horizon.modules.StorageEsp;
 import dev.horizon.modules.BlockOverlay;
 import dev.horizon.modules.CsKnife;
 import dev.horizon.modules.CustomFov;
@@ -69,7 +69,7 @@ public class Horizon implements ClientModInitializer {
         moduleList = new ModuleList();
         targetHud = new TargetHud();
         mm.register(new AutoCrystal(), new dev.zenoware.module.AutoCrystalV2(), new AutoAnchor(), new AutoKit(), new AutoTotem(), new MCFriend(),
-            moduleList, targetHud, new Fullbright(), new BaseFinder(), new FakePlayer(), new CustomFov(), new BlockOverlay(), new CsKnife(), new KillAura(),
+            moduleList, targetHud, new Fullbright(), new StorageEsp(), new FakePlayer(), new CustomFov(), new BlockOverlay(), new CsKnife(), new KillAura(),
             new MoveFix(), new KeepSprint(), new Speed(), new AutoBuff());
         mm.register(new dev.horizon.modules.KeyPearl(), new dev.horizon.modules.FeetPlace(), new dev.horizon.modules.SpeedMine(),
             dev.horizon.modules.CameraModules.SMOOTH, dev.horizon.modules.CameraModules.FREE_CAM, dev.horizon.modules.CameraModules.FREE_LOOK,
