@@ -119,7 +119,7 @@ public final class StorageEsp extends Module {
         for (Found f : m.found) {
             GizmoDrawing.box(f.box(), DrawStyle.filled(f.color() & 0x00FFFFFF | 0x30000000)).ignoreOcclusion();
             GizmoDrawing.box(f.box(), DrawStyle.stroked(f.color(), 2.0f)).ignoreOcclusion();
-            if (lines) GizmoDrawing.line(from, f.box().getCenter(), f.color(), 1.5f).ignoreOcclusion();
+            if (lines) GizmoDrawing.line(from, f.box().getCenter(), f.color(), 2.0f).ignoreOcclusion();
         }
     }
 }

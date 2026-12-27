@@ -44,18 +44,37 @@ public class FeatureTest implements FabricClientGameTest {
             cmd("difficulty peaceful");
             ctx.waitTicks(30);
             gy = ctx.computeOnClient(mc -> (int) Math.round(mc.player.getY()));
+            cmd("difficulty hard");
+            cmd("time set noon");
             tp(0.5, gy, 0.5);
-            String[] blocks = {"chest", "trapped_chest", "barrel", "shulker_box", "ender_chest", "hopper"};
-            for (int i = 0; i < blocks.length; i++) cmd("setblock " + (i * 2 - 5) + " " + gy + " 7 " + blocks[i]);
-            // one behind a wall
-            cmd("setblock -2 " + gy + " 12 chest");
-            cmd("fill -4 " + gy + " 10 0 " + (gy + 2) + " 10 stone");
-            ctx.runOnClient(mc -> mc.player.setPitch(15));
+            cmd("fill -6 " + (gy - 1) + " -6 6 " + (gy - 1) + " 8 obsidian");
+            cmd("setblock -3 " + gy + " 5 chest");
+            cmd("gamemode survival @a");
+            cmd("effect give @a resistance infinite 4");
+            cmd("item replace entity @a hotbar.0 with end_crystal 64");
+            cmd("item replace entity @a weapon.offhand with totem_of_undying");
+            ctx.waitTicks(10);
+            ctx.runOnClient(mc -> { mc.player.setPitch(15); mc.onWindowFocusChanged(true); });
+            on("Sky");
+            ctx.waitTicks(20);
+            shot("a_sky");
             on("Storage ESP");
-            ctx.waitTicks(30);
-            shot("esp");
+            ctx.waitTicks(20);
+            shot("b_sky_esp");
             off("Storage ESP");
-            ctx.waitTicks(5);
+            on("FakePlayer");
+            ctx.waitTicks(10);
+            tp(0.5, gy, -2.5);
+            ctx.runOnClient(mc -> { mc.player.setPitch(20); mc.onWindowFocusChanged(true); });
+            on("AutoCrystal V2");
+            ctx.waitTicks(8);
+            shot("c_sky_crystal");
+            ctx.runOnClient(mc -> mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK));
+            ctx.waitTicks(3);
+            shot("d_sky_crystal_f5");
+            off("AutoCrystal V2");
+            off("FakePlayer");
+            off("Sky");
         }
     }
 
