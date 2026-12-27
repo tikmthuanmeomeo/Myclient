@@ -43,12 +43,12 @@ void main() {
     if (style == 2) width *= 0.65 + 0.35 * sin(time * 4.0);
     if (style == 3) width *= 0.75 + 0.45 * abs(sin(gl_FragCoord.x * 0.09 + time * 7.0) * sin(gl_FragCoord.y * 0.05 - time * 9.0));
     // combine the rows above and below from the first pass
-    ivec2 half = ivec2(gl_FragCoord.xy) / 2;
+    ivec2 cell = ivec2(gl_FragCoord.xy) / 2;
     ivec2 maskSize = textureSize(MaskSampler, 0);
     int radius = int(ceil(width / 2.0));
     float best = 1000.0;
     for (int y = -radius; y <= radius; y++) {
-        float v = texelFetch(MaskSampler, clamp(half + ivec2(0, y), ivec2(0), maskSize - 1), 0).r;
+        float v = texelFetch(MaskSampler, clamp(cell + ivec2(0, y), ivec2(0), maskSize - 1), 0).r;
         if (v < 0.99) best = min(best, 2.0 * length(vec2(v * 64.0, float(y))));
     }
     if (best > width + 1.0) discard;
