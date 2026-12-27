@@ -1,5 +1,9 @@
 package dev.horizon.modules;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.blaze3d.textures.TextureFormat;
 import dev.horizon.ScreenPass;
 import dev.horizon.Theme;
 import dev.zenoware.module.Category;
@@ -20,7 +24,11 @@ public final class HandOutline extends Module {
     private final NumberSetting speed = addSetting(new NumberSetting("Speed", "Animation speed", 1.0, 0.1, 4.0, 0.1));
     private final NumberSetting fill = addSetting(new NumberSetting("Fill", "Tint over the hand, %", 0.0, 0.0, 60.0, 5.0));
 
-    private final ScreenPass pass = new ScreenPass("hand_outline", 2);
+    // first pass: nearest hand pixel along each row, at half resolution; second pass: combine the rows
+    private final ScreenPass rows = new ScreenPass("hand_rows", 1, false, false);
+    private final ScreenPass pass = new ScreenPass("hand_outline", 2, true, true);
+    private GpuTexture maskTexture;
+    private GpuTextureView maskView;
 
     public HandOutline() {
         super("Hand Outline", "Animated glow around your hand", Category.VISUAL, -1);
@@ -36,7 +44,25 @@ public final class HandOutline extends Module {
         int color = Theme.accent();
         float time = (System.nanoTime() % 3_600_000_000_000L) / 1.0e9f * m.speed.getValue().floatValue();
         int mode = m.style.is("Flow") ? 0 : m.style.is("Rainbow") ? 1 : m.style.is("Pulse") ? 2 : m.style.is("Fire") ? 3 : 4;
-        m.pass.draw(((color >> 16) & 255) / 255f, ((color >> 8) & 255) / 255f, (color & 255) / 255f, 1f,
-            m.width.getValue().floatValue(), m.fill.getValue().floatValue() / 100f, time, mode);
+        float glow = m.width.getValue().floatValue();
+        int w = Math.max(1, mc.getWindow().getFramebufferWidth() / 2), h = Math.max(1, mc.getWindow().getFramebufferHeight() / 2);
+        m.ensureMask(w, h);
+        // the fire style flickers past the set width
+        float radius = (float) Math.ceil(glow * (mode == 3 ? 1.2f : 1.0f) / 2.0f);
+        m.rows.draw(m.maskView, null, radius, 0f, 0f, 0f);
+        m.pass.draw(mc.getFramebuffer().getColorAttachmentView(), m.maskView,
+            ((color >> 16) & 255) / 255f, ((color >> 8) & 255) / 255f, (color & 255) / 255f, 1f,
+            glow, m.fill.getValue().floatValue() / 100f, time, mode);
+    }
+
+    private void ensureMask(int w, int h) {
+        if (maskTexture != null && maskTexture.getWidth(0) == w && maskTexture.getHeight(0) == h) return;
+        if (maskTexture != null) {
+            maskView.close();
+            maskTexture.close();
+        }
+        maskTexture = RenderSystem.getDevice().createTexture(() -> "horizon hand mask",
+            GpuTexture.USAGE_TEXTURE_BINDING | GpuTexture.USAGE_RENDER_ATTACHMENT, TextureFormat.RGBA8, w, h, 1, 1);
+        maskView = RenderSystem.getDevice().createTextureView(maskTexture);
     }
 }
