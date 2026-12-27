@@ -66,6 +66,12 @@ public class FeatureTest implements FabricClientGameTest {
             ctx.waitTicks(10);
             tp(0.5, gy, -2.5);
             ctx.runOnClient(mc -> { mc.player.setPitch(20); mc.onWindowFocusChanged(true); });
+            // the damage number is drawn through walls, which is what used to blank the screen
+            ctx.runOnClient(mc -> {
+                for (var st : module("AutoCrystal V2").getSettings()) {
+                    if (st.getName().contains("Render") && st instanceof dev.zenoware.module.BooleanSetting b && !b.getValue()) b.toggle();
+                }
+            });
             on("AutoCrystal V2");
             ctx.waitTicks(8);
             shot("c_sky_crystal");
