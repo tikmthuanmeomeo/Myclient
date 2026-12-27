@@ -45,6 +45,22 @@ public final class SlashMotion {
         {0.72f, -0.03f, -0.08f, -0.06f, -8.0f, -2.0f, 10.0f},
         {1.00f, 0.00f, 0.00f, 0.00f, 0.0f, 0.0f, 0.0f}});
 
+    public static final Variant UPPERCUT = new Variant(0.15f, 0.38f, 1.1f, new float[][]{
+        {0.00f, 0.00f, 0.00f, 0.00f, 0.0f, 0.0f, 0.0f},
+        {0.15f, 0.10f, -0.30f, 0.06f, -30.0f, 14.0f, 30.0f},
+        {0.38f, -0.34f, 0.30f, -0.20f, 52.0f, -22.0f, -36.0f},
+        {0.47f, -0.38f, 0.34f, -0.21f, 60.0f, -26.0f, -42.0f},
+        {0.70f, -0.10f, 0.08f, -0.05f, 16.0f, -7.0f, -10.0f},
+        {1.00f, 0.00f, 0.00f, 0.00f, 0.0f, 0.0f, 0.0f}});
+
+    public static final Variant STAB = new Variant(0.20f, 0.40f, 1.0f, new float[][]{
+        {0.00f, 0.00f, 0.00f, 0.00f, 0.0f, 0.0f, 0.0f},
+        {0.20f, 0.10f, 0.02f, 0.24f, -18.0f, 22.0f, -6.0f},
+        {0.40f, -0.30f, 0.14f, -0.50f, 24.0f, -34.0f, -20.0f},
+        {0.52f, -0.30f, 0.14f, -0.48f, 26.0f, -34.0f, -20.0f},
+        {0.76f, -0.08f, 0.04f, -0.10f, 7.0f, -9.0f, -5.0f},
+        {1.00f, 0.00f, 0.00f, 0.00f, 0.0f, 0.0f, 0.0f}});
+
     private SlashMotion() { }
 
     private static float tangent(float[][] k, int i, int c) {

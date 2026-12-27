@@ -46,7 +46,7 @@ public final class KnifeStyle {
             case BUTTERFLY -> new KnifeStyle(BUTTERFLY, new KnifeMesh[]{KnifeModels.butterflyHandle(1), KnifeModels.butterflyBlade(), KnifeModels.butterflyHandle(-1)},
                 0.021f, -10.0f, 0.5f, new Vector3f(-0.06f, 0.06f, 0.02f), new Vector3f(-0.15f, 1.0f, -0.1f), new Vector3f(1.0f, 0.15f, 0.3f), -360.0f, new float[]{2.5f, 0.5f, 21.5f, -0.5f});
             case KARAMBIT -> new KnifeStyle(KARAMBIT, new KnifeMesh[]{KnifeModels.karambit()},
-                0.011f, -14.0f, -1.0f, new Vector3f(-0.06f, 0.1f, 0.02f), new Vector3f(-0.5f, -0.8f, -0.3f), new Vector3f(0.8f, -0.5f, 0.35f), -540.0f, new float[]{12.0f, 1.0f, KnifeModels.KARAMBIT_TIP[0], KnifeModels.KARAMBIT_TIP[1]});
+                0.011f, -14.0f, -1.0f, new Vector3f(-0.06f, 0.1f, 0.02f), new Vector3f(-0.5f, -0.8f, -0.3f), new Vector3f(0.8f, -0.5f, 0.35f), -540.0f, new float[]{12.0f, 2.0f, KnifeModels.KARAMBIT_TIP[0], KnifeModels.KARAMBIT_TIP[1]});
             case KATANA -> new KnifeStyle(KATANA, new KnifeMesh[]{KnifeModels.katana()},
                 0.028f, -5.0f, 0.5f, new Vector3f(-0.06f, 0.02f, 0.02f), new Vector3f(-0.6f, 0.8f, -0.2f), new Vector3f(0.6f, 0.45f, 0.1f), -25.0f, new float[]{6.0f, KnifeModels.katanaBow(6) + 0.5f, 48.5f, KnifeModels.katanaBow(48) + 1.5f});
             default -> null;
