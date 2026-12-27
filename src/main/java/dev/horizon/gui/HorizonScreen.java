@@ -370,7 +370,7 @@ public class HorizonScreen extends Screen {
         Draw.rounded(ctx, x, y, x + w, y + rowH, 4, Theme.shade(SELECTED[page] == m ? 26 : 11));
         if (a > 0.02f) Draw.rounded(ctx, x, y, x + w, y + rowH, 5, ((int) (a * 0x1c) << 24) | 0xFFFFFF);
         text(ctx, fit(m.getName(), w - 40, F_MODULE), x + 7, y + 7, Draw.lerp(Theme.subText(), 0xFFFFFFFF, onA), F_MODULE);
-        Draw.pill(ctx, x + w - 26, y + 5, 20, 11, onA, Theme.accent(), Theme.shade(2));
+        Draw.pill(ctx, x + w - 28, y + 4, 23, 13, onA, Theme.accent(), 0xFF4A4A4E);
 
         addRegion(x, y, x + w, y + rowH, b -> {
             if (b == 0) { m.toggle(); Config.save(); }
@@ -392,7 +392,7 @@ public class HorizonScreen extends Screen {
             text(ctx, fit(s.getDisplayName(), w - 56), x + 9, ry + 5, Theme.text());
             boolean v = b.getValue();
             int px1 = x + w - 34, py1 = ry + 3;
-            Draw.pill(ctx, px1, py1, 24, 13, animate(b, v), Theme.accent(), Theme.shade(2));
+            Draw.pill(ctx, px1, py1, 24, 13, animate(b, v), Theme.accent(), 0xFF4A4A4E);
             addRegion(x, ry, x + w, ry + rh, bt -> { if (bt == 0) b.toggle(); }, null, tip);
         } else if (s instanceof ModeSetting mo) {
             text(ctx, fit(s.getDisplayName(), w / 2 - 6), x + 9, ry + 5, Theme.text());
@@ -499,7 +499,7 @@ public class HorizonScreen extends Screen {
     private void toggleRow(DrawContext ctx, String label, int x, int y, int w, boolean v, Runnable toggle) {
         text(ctx, label, x, y + 2, Theme.text());
         int px1 = x + w - 28;
-        Draw.pill(ctx, px1, y - 1, 24, 13, animate(label, v), Theme.accent(), Theme.shade(2));
+        Draw.pill(ctx, px1, y - 1, 24, 13, animate(label, v), Theme.accent(), 0xFF4A4A4E);
         addRegion(x, y - 2, x + w, y + 12, b -> toggle.run(), null, label);
     }
 

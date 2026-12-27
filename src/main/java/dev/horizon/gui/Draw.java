@@ -71,10 +71,35 @@ public final class Draw {
 
     public static void pill(DrawContext c, int x, int y, int w, int h, float on, int onColor, int offColor, float alpha) {
         on = Math.max(0f, Math.min(1f, on));
-        rounded(c, x, y, x + w, y + h, h / 2, mulAlpha(lerp(offColor, onColor, on), alpha));
-        int k = h - 4;
-        int kx = x + 2 + Math.round((w - 4 - k) * on);
-        rounded(c, kx, y + 2, kx + k, y + 2 + k, k / 2, mulAlpha(lerp(0xFF8C8C98, 0xFFFFFFFF, on), alpha));
+        // draw in real screen pixels so the ends and the knob are round, not stair steps
+        int scale = Math.max(1, (int) net.minecraft.client.MinecraftClient.getInstance().getWindow().getScaleFactor());
+        c.getMatrices().pushMatrix();
+        c.getMatrices().translate(x, y);
+        c.getMatrices().scale(1f / scale, 1f / scale);
+        int pw = w * scale, ph = h * scale;
+        capsule(c, 0, 0, pw, ph, mulAlpha(lerp(offColor, onColor, on), alpha));
+        int gap = Math.max(2, Math.round(ph * 0.12f));
+        int knob = ph - gap * 2;
+        int kx = gap + Math.round((pw - gap * 2 - knob) * on);
+        capsule(c, kx, gap, knob, knob, mulAlpha(0xFFFFFFFF, alpha));
+        c.getMatrices().popMatrix();
+    }
+
+    /** A shape with fully round ends (a circle when w == h), edges smoothed per pixel row. */
+    private static void capsule(DrawContext c, int x, int y, int w, int h, int color) {
+        double r = h / 2.0;
+        for (int row = 0; row < h; row++) {
+            double dy = row + 0.5 - r;
+            double inset = r - Math.sqrt(Math.max(0.0, r * r - dy * dy));
+            int full = (int) Math.ceil(inset);
+            float partial = (float) (full - inset);
+            c.fill(x + full, y + row, x + w - full, y + row + 1, color);
+            if (partial > 0.02f && full > 0) {
+                int soft = mulAlpha(color, partial);
+                c.fill(x + full - 1, y + row, x + full, y + row + 1, soft);
+                c.fill(x + w - full, y + row, x + w - full + 1, y + row + 1, soft);
+            }
+        }
     }
 
     private Draw() { }
