@@ -39,21 +39,40 @@ public class FeatureTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
         ctx = context;
-        ctx.runOnClient(mc -> {
-            mc.options.getViewDistance().setValue(2);
-            mc.options.getSimulationDistance().setValue(5);
-            mc.options.getMaxFps().setValue(30);
-        });
+        ctx.runOnClient(mc -> mc.setScreen(new dev.horizon.gui.MainMenuScreen()));
+        ctx.waitTicks(30);
+        shot("menu");
+        // Options button, then back
+        double sc = ctx.computeOnClient(mc -> (double) mc.getWindow().getScaleFactor());
+        int h = ctx.computeOnClient(mc -> mc.getWindow().getScaledHeight());
+        int top = Math.max(4, (h - (30 + 5 * 27 + 18)) / 2);
+        ctx.getInput().setCursorPos(60 * sc, (top + 30 + 3 * 27 + 11) * sc);
+        ctx.waitTick();
+        ctx.getInput().pressMouse(0);
+        ctx.waitTicks(5);
+        System.out.println("FEAT menu clicked=" + ctx.computeOnClient(mc -> mc.currentScreen.getClass().getName()));
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             sp = world;
             sp.getClientWorld().waitForChunksRender();
-            cmd("gamemode survival @a");
-            cmd("difficulty peaceful");
-            ctx.waitTicks(30);
-            gy = ctx.computeOnClient(mc -> (int) Math.round(mc.player.getY()));
-            crystal("AutoCrystal V2", 0);
-            silent = true;
-            crystal("AutoCrystal V2", 30);
+            ctx.waitTicks(20);
+            ctx.runOnClient(mc -> {
+                module("KillAura").enable();
+                module("AutoTotem").enable();
+                mc.setScreen(new dev.horizon.gui.HorizonScreen());
+            });
+            ctx.waitTicks(20);
+            shot("gui");
+            ctx.runOnClient(mc -> mc.setScreen(null));
+        }
+    }
+
+    private void shot(String name) {
+        java.nio.file.Path p = ctx.takeScreenshot(name);
+        try {
+            String b = java.util.Base64.getEncoder().encodeToString(java.nio.file.Files.readAllBytes(p));
+            for (int i = 0; i < b.length(); i += 4000) System.out.println("SHOT " + name + " " + b.substring(i, Math.min(b.length(), i + 4000)));
+        } catch (Exception e) {
+            System.out.println("FEAT shot error " + e);
         }
     }
 
