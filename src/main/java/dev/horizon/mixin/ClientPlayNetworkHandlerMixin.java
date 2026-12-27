@@ -21,12 +21,12 @@ public abstract class ClientPlayNetworkHandlerMixin {
         dev.zenoware.module.CrystalDriver autoCrystal = AutoCrystal.driver();
         if (autoCrystal != null) autoCrystal.onEntityStatus(packet);
 
-        // a totem pop with a container open: the server does not resend the off hand, so remember that it is gone
+        // a totem popped: empty the hand at once (with a container open the server never resends it)
         MinecraftClient mc = MinecraftClient.getInstance();
         if (packet.getStatus() == 35 && mc.player != null && mc.world != null && packet.getEntity(mc.world) == mc.player
-            && mc.player.currentScreenHandler != mc.player.playerScreenHandler
             && !mc.player.getMainHandStack().isOf(net.minecraft.item.Items.TOTEM_OF_UNDYING)) {
             mc.player.setStackInHand(net.minecraft.util.Hand.OFF_HAND, net.minecraft.item.ItemStack.EMPTY);
+            dev.horizon.modules.AutoTotem.onPop();
         }
     }
 
