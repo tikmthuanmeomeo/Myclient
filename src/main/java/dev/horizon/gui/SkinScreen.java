@@ -28,7 +28,7 @@ public class SkinScreen extends Screen {
     private SkinModule expanded;
     private NumberSetting sliding;
     // start turned away, that is where most of it is
-    private float spin = 200f;
+    private float spin = 20f;
     private boolean turning;
 
     public SkinScreen() {
