@@ -204,7 +204,13 @@ public class HorizonScreen extends Screen {
         }
         // HUD editor button, with Colors pinned to the very bottom below it
         int hy = py + ph - 44;
-        ctx.fill(px + 10, hy - 4, px + sb - 10, hy - 3, Theme.shade(28));
+        int sy = hy - 20;
+        ctx.fill(px + 10, sy - 4, px + sb - 10, sy - 3, Theme.shade(28));
+        if (over(mx, my, px + 6, sy, px + sb - 6, sy + 18)) Draw.rounded(ctx, px + 6, sy, px + sb - 6, sy + 18, 5, Theme.shade(18));
+        text(ctx, "Skin", px + 14, sy + 5, Theme.text(), F_MODULE);
+        addRegion(px + 6, sy, px + sb - 6, sy + 18, b -> {
+            if (b == 0 && client != null) client.setScreen(new SkinScreen());
+        }, null, "Wings, hats and other cosmetics");
         if (over(mx, my, px + 6, hy, px + sb - 6, hy + 18)) Draw.rounded(ctx, px + 6, hy, px + sb - 6, hy + 18, 5, Theme.shade(18));
         text(ctx, "HUD", px + 14, hy + 5, Theme.text(), F_MODULE);
         addRegion(px + 6, hy, px + sb - 6, hy + 18, b -> {

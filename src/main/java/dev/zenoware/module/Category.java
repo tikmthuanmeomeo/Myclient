@@ -6,7 +6,8 @@ public enum Category {
     BASEFINDER("Base Finder"),
     PLAYER("Player"),
     MOVEMENT("Movement"),
-    HUD("HUD");
+    HUD("HUD"),
+    SKIN("Skin");
 
     public final String displayName;
 
