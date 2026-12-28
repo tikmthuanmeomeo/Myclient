@@ -44,44 +44,70 @@ public class FeatureTest implements FabricClientGameTest {
             cmd("difficulty peaceful");
             ctx.waitTicks(30);
             gy = ctx.computeOnClient(mc -> (int) Math.round(mc.player.getY()));
-            cmd("difficulty hard");
-            cmd("time set noon");
             tp(0.5, gy, 0.5);
-            cmd("fill -6 " + (gy - 1) + " -6 6 " + (gy - 1) + " 8 obsidian");
-            cmd("setblock -3 " + gy + " 5 chest");
-            cmd("gamemode survival @a");
-            cmd("effect give @a resistance infinite 4");
-            cmd("item replace entity @a hotbar.0 with end_crystal 64");
-            cmd("item replace entity @a weapon.offhand with totem_of_undying");
+            cmd("time set noon");
+            // open Skin from the sidebar button, tick all four with the mouse
+            ctx.runOnClient(mc -> mc.setScreen(new dev.horizon.gui.HorizonScreen()));
             ctx.waitTicks(10);
-            ctx.runOnClient(mc -> { mc.player.setPitch(15); mc.onWindowFocusChanged(true); });
-            on("Sky");
-            ctx.waitTicks(20);
-            shot("a_sky");
-            on("Storage ESP");
-            ctx.waitTicks(20);
-            shot("b_sky_esp");
-            off("Storage ESP");
-            on("FakePlayer");
+            shot("gui");
+            double sc = ctx.computeOnClient(mc -> (double) mc.getWindow().getScaleFactor());
+            int w = ctx.computeOnClient(mc -> mc.getWindow().getScaledWidth());
+            int h = ctx.computeOnClient(mc -> mc.getWindow().getScaledHeight());
+            int ph = Math.min(h - 8, 300), py = (h - ph) / 2, pw = Math.min(w - 8, 500), px = (w - pw) / 2;
+            click((px + 30) * sc, (py + ph - 55) * sc, 0);
+            System.out.println("FEAT screen=" + ctx.computeOnClient(mc -> mc.currentScreen.getClass().getSimpleName()));
+            int sx = Math.max(4, w / 2 - 168), top = Math.max(14, (h - (14 + 4 * 17 + 4)) / 2) + 14;
+            for (int i = 0; i < 4; i++) click((sx + 60) * sc, (top + i * 17 + 8) * sc, 0);
             ctx.waitTicks(10);
-            tp(0.5, gy, -2.5);
-            ctx.runOnClient(mc -> { mc.player.setPitch(20); mc.onWindowFocusChanged(true); });
-            // the damage number is drawn through walls, which is what used to blank the screen
-            ctx.runOnClient(mc -> {
-                for (var st : module("AutoCrystal V2").getSettings()) {
-                    if (st.getName().contains("Render") && st instanceof dev.zenoware.module.BooleanSetting b && !b.getValue()) b.toggle();
-                }
-            });
-            on("AutoCrystal V2");
-            ctx.waitTicks(8);
-            shot("c_sky_crystal");
+            System.out.println("FEAT on=" + ctx.computeOnClient(mc -> module("Wings").isEnabled() + " " + module("Hat").isEnabled() + " "
+                + module("Back Weapon").isEnabled() + " " + module("Companion").isEnabled()));
+            shot("skin_back");
+            ctx.getInput().setCursorPos((w / 2 + 60) * sc, (h / 2) * sc);
+            ctx.waitTick();
+            ctx.getInput().holdMouse(0);
+            ctx.waitTick();
+            for (int i = 1; i <= 8; i++) {
+                ctx.getInput().setCursorPos((w / 2 + 60 + i * 10) * sc, (h / 2) * sc);
+                ctx.waitTick();
+            }
+            ctx.getInput().releaseMouse(0);
+            shot("skin_turned");
+            mode("Wings", "Mode", "Demon");
+            mode("Hat", "Mode", "Crown");
+            ctx.waitTicks(5);
+            shot("skin_demon");
+            ctx.runOnClient(mc -> mc.setScreen(null));
+            // in the world, seen from behind and in front
             ctx.runOnClient(mc -> mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK));
-            ctx.waitTicks(3);
-            shot("d_sky_crystal_f5");
-            off("AutoCrystal V2");
-            off("FakePlayer");
-            off("Sky");
+            mode("Wings", "Mode", "Angel");
+            mode("Hat", "Mode", "Santa Hat");
+            ctx.waitTicks(20);
+            shot("world_back");
+            ctx.runOnClient(mc -> mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_FRONT));
+            ctx.waitTicks(10);
+            shot("world_front");
+            // moving: the companion has to stay with the player
+            ctx.runOnClient(mc -> mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK));
+            ctx.getInput().holdKey(o -> o.forwardKey);
+            ctx.getInput().holdKey(o -> o.sprintKey);
+            ctx.waitTicks(30);
+            shot("world_run");
+            ctx.getInput().releaseKey(o -> o.forwardKey);
+            ctx.getInput().releaseKey(o -> o.sprintKey);
+            // first person: nothing may cover the view; turn left to see the companion
+            ctx.runOnClient(mc -> mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON));
+            ctx.waitTicks(20);
+            ctx.runOnClient(mc -> mc.player.setYaw(mc.player.getYaw() - 60));
+            ctx.waitTicks(2);
+            shot("first_left");
         }
+    }
+
+    private void click(double x, double y, int button) {
+        ctx.getInput().setCursorPos(x, y);
+        ctx.waitTick();
+        ctx.getInput().pressMouse(button);
+        ctx.waitTicks(2);
     }
 
     private void mode(String module, String setting, String value) {

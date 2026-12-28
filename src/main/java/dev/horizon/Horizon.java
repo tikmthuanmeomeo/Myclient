@@ -75,6 +75,8 @@ public class Horizon implements ClientModInitializer {
             dev.horizon.modules.CameraModules.SMOOTH, dev.horizon.modules.CameraModules.FREE_CAM, dev.horizon.modules.CameraModules.FREE_LOOK,
             new dev.horizon.modules.HandOutline(), new dev.horizon.modules.ViewClip(), new dev.horizon.modules.Sky(),
             new dev.horizon.modules.StatusHud());
+        mm.register(dev.horizon.skin.SkinModule.all());
+        dev.horizon.skin.SkinRender.register();
         mm.register(dev.horizon.modules.HudElements.create());
         Config.load();
         ClientLifecycleEvents.CLIENT_STOPPING.register(c -> Config.save());
