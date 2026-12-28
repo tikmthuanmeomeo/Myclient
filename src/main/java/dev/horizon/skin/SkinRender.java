@@ -111,7 +111,7 @@ public final class SkinRender {
     }
 
     private static void angel(MatrixStack matrices, OrderedRenderCommandQueue queue, int light) {
-        float s = SkinModule.COMPANION.size();
+        float s = SkinModule.COMPANION.size() * 0.85f;
         matrices.scale(s, s, s);
         Models.ANGEL_BODY.submit(matrices, queue, light);
         Models.HALO.submit(matrices, queue, light);
@@ -136,8 +136,10 @@ public final class SkinRender {
         float tickDelta = mc.getRenderTickCounter().getTickProgress(true);
         float yaw = MathHelper.lerpAngleDegrees(tickDelta, p.lastBodyYaw, p.bodyYaw);
         double r = Math.toRadians(yaw);
-        // at the player's left, level with the shoulder
-        Vec3d want = p.getLerpedPos(tickDelta).add(Math.cos(r) * 0.95, p.getStandingEyeHeight() - 0.15, Math.sin(r) * 0.95);
+        // at the player's left and a little behind, level with the shoulder, clear of the wings
+        double side = 1.45, back = 0.25;
+        Vec3d want = p.getLerpedPos(tickDelta).add(Math.cos(r) * side + Math.sin(r) * back, p.getStandingEyeHeight() - 0.1,
+            Math.sin(r) * side - Math.cos(r) * back);
         long now = System.nanoTime();
         double dt = Math.min(0.1, (now - lastCompanion) / 1e9);
         lastCompanion = now;
