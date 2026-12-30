@@ -56,6 +56,7 @@ public class Horizon implements ClientModInitializer {
                 for (Module m : Zenoware.getInstance().getModuleManager().all()) {
                     if (m instanceof dev.horizon.modules.HudModule hud && m.isEnabled()) hud.render(ctx);
                 }
+                dev.horizon.modules.StorageEsp.renderTracers(ctx);
             });
         Module.toggleListener = (module, on) -> {
             if (Theme.notifications) Notifications.push(module.getName(), on);
