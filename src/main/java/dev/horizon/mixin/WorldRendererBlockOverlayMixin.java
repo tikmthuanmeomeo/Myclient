@@ -54,7 +54,7 @@ public abstract class WorldRendererBlockOverlayMixin {
     }
 
     @Inject(method = "method_22710", at = @At("HEAD"), require = 1)
-    private void horizon$captureMatrices(net.minecraft.client.util.ObjectAllocator allocator, net.minecraft.client.render.RenderTickCounter counter,
+    private void horizon$captureMatrices(net.minecraft.client.util.memory.ObjectAllocator allocator, net.minecraft.client.render.RenderTickCounter counter,
                                          boolean outline, net.minecraft.client.render.Camera camera, org.joml.Matrix4f view,
                                          org.joml.Matrix4f projection, org.joml.Matrix4f culling,
                                          com.mojang.blaze3d.buffers.GpuBufferSlice fog, org.joml.Vector4f fogColor, boolean sky, CallbackInfo ci) {
