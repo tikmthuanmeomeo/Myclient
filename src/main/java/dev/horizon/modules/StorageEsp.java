@@ -5,12 +5,16 @@ import dev.zenoware.module.Category;
 import dev.zenoware.module.Module;
 import java.util.ArrayList;
 import java.util.List;
+import org.joml.Matrix4f;
+import org.joml.Vector4f;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.ChestBlock;
+import net.minecraft.block.enums.ChestType;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.ShulkerBoxBlock;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.Camera;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
@@ -44,6 +48,8 @@ public final class StorageEsp extends Module {
     private record Found(Box box, int color) { }
 
     private List<Found> found = new ArrayList<>();
+    // the matrices the world was drawn with in the current frame
+    private static final Matrix4f VIEW = new Matrix4f(), PROJECTION = new Matrix4f();
     private int wait;
 
     public StorageEsp() {
@@ -73,6 +79,8 @@ public final class StorageEsp extends Module {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player == null || mc.world == null) return;
         List<Found> next = new ArrayList<>();
+        // one entry per block position, a double chest counting once
+        java.util.Set<BlockPos> seen = new java.util.HashSet<>();
         int radius = mc.options.getClampedViewDistance();
         int centerX = mc.player.getChunkPos().x, centerZ = mc.player.getChunkPos().z;
         for (int cx = centerX - radius; cx <= centerX + radius; cx++) {
@@ -84,8 +92,13 @@ public final class StorageEsp extends Module {
                     int kind = kindOf(state);
                     if (kind < 0 || !show[kind].getValue()) continue;
                     BlockPos pos = be.getPos();
-                    VoxelShape shape = state.getOutlineShape(mc.world, pos);
-                    Box box = shape.isEmpty() ? new Box(pos) : shape.getBoundingBox().offset(pos);
+                    if (!seen.add(pos)) continue;
+                    Box box = boxOf(mc, state, pos);
+                    BlockPos other = otherHalf(mc, state, pos);
+                    if (other != null) {
+                        seen.add(other);
+                        box = box.union(boxOf(mc, mc.world.getBlockState(other), other));
+                    }
                     next.add(new Found(box, KINDS[kind].color()));
                 }
             }
@@ -93,11 +106,24 @@ public final class StorageEsp extends Module {
         found = next;
     }
 
+    private static Box boxOf(MinecraftClient mc, BlockState state, BlockPos pos) {
+        VoxelShape shape = state.getOutlineShape(mc.world, pos);
+        return shape.isEmpty() ? new Box(pos) : shape.getBoundingBox().offset(pos);
+    }
+
+    /** The second block of a double chest, or null. */
+    private static BlockPos otherHalf(MinecraftClient mc, BlockState state, BlockPos pos) {
+        if (!(state.getBlock() instanceof ChestBlock) || state.get(ChestBlock.CHEST_TYPE) == ChestType.SINGLE) return null;
+        BlockPos other = pos.offset(ChestBlock.getFacing(state));
+        BlockState partner = mc.world.getBlockState(other);
+        return partner.isOf(state.getBlock()) && partner.get(ChestBlock.CHEST_TYPE) != ChestType.SINGLE ? other : null;
+    }
+
     private static int kindOf(BlockState state) {
         if (state.isOf(Blocks.TRAPPED_CHEST)) return 1;
         if (state.isOf(Blocks.ENDER_CHEST)) return 4;
         // every other chest, copper ones included
-        if (state.getBlock() instanceof net.minecraft.block.ChestBlock) return 0;
+        if (state.getBlock() instanceof ChestBlock) return 0;
         if (state.isOf(Blocks.BARREL)) return 2;
         if (state.getBlock() instanceof ShulkerBoxBlock) return 3;
         if (state.isOf(Blocks.HOPPER)) return 5;
@@ -112,14 +138,53 @@ public final class StorageEsp extends Module {
     public static void renderWorld() {
         StorageEsp m = instance;
         if (m == null || !m.isRuntimeActive() || m.found.isEmpty()) return;
-        Camera camera = MinecraftClient.getInstance().gameRenderer.getCamera();
-        // a point just in front of the camera sits under the crosshair
-        Vec3d from = camera.getCameraPos().add(Vec3d.fromPolar(camera.getPitch(), camera.getYaw()).multiply(0.3));
-        boolean lines = m.tracers.getValue();
         for (Found f : m.found) {
             GizmoDrawing.box(f.box(), DrawStyle.filled(f.color() & 0x00FFFFFF | 0x30000000)).ignoreOcclusion();
             GizmoDrawing.box(f.box(), DrawStyle.stroked(f.color(), 2.0f)).ignoreOcclusion();
-            if (lines) GizmoDrawing.line(from, f.box().getCenter(), f.color(), 2.0f).ignoreOcclusion();
+        }
+    }
+
+    /** Keeps the matrices of the frame being drawn, so the tracers match it exactly. */
+    public static void capture(Matrix4f view, Matrix4f projection) {
+        VIEW.set(view);
+        PROJECTION.set(projection);
+    }
+
+    /** Draws the tracers on the HUD: it is drawn after the world, from this frame's camera, so it cannot lag. */
+    public static void renderTracers(DrawContext ctx) {
+        StorageEsp m = instance;
+        if (m == null || !m.isRuntimeActive() || !m.tracers.getValue() || m.found.isEmpty()) return;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        Vec3d camera = mc.gameRenderer.getCamera().getCameraPos();
+        Matrix4f transform = new Matrix4f(PROJECTION).mul(VIEW);
+        // work in real screen pixels
+        float scale = (float) mc.getWindow().getScaleFactor();
+        float centerX = mc.getWindow().getFramebufferWidth() / 2f, centerY = mc.getWindow().getFramebufferHeight() / 2f;
+        float longest = (float) Math.hypot(centerX, centerY);
+        Vector4f clip = new Vector4f();
+        for (Found f : m.found) {
+            Vec3d to = f.box().getCenter().subtract(camera);
+            transform.transform(clip.set((float) to.x, (float) to.y, (float) to.z, 1f));
+            float dx, dy;
+            if (clip.w > 0.05f) {
+                dx = clip.x / clip.w * centerX;
+                dy = -clip.y / clip.w * centerY;
+            } else {
+                // behind the camera: run off the screen towards the side it is on
+                dx = clip.x;
+                dy = -clip.y;
+                if (Math.abs(dx) + Math.abs(dy) < 1.0e-4f) dy = 1f;
+                float far = longest / (float) Math.hypot(dx, dy);
+                dx *= far;
+                dy *= far;
+            }
+            int length = (int) Math.min(longest * 1.5f, (float) Math.hypot(dx, dy));
+            ctx.getMatrices().pushMatrix();
+            ctx.getMatrices().scale(1f / scale, 1f / scale);
+            ctx.getMatrices().translate(centerX, centerY);
+            ctx.getMatrices().rotate((float) Math.atan2(dy, dx));
+            ctx.fill(0, -1, length, 1, f.color());
+            ctx.getMatrices().popMatrix();
         }
     }
 }
