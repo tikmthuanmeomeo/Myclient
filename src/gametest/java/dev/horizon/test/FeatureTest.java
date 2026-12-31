@@ -88,14 +88,14 @@ public class FeatureTest implements FabricClientGameTest {
             ctx.waitTicks(20);
             shot("after");
             // head inside a block, water, and damage with the module on
-            cmd("setblock 20 " + (gy + 1) + " 0 oak_planks");
+            cmd("fill 20 " + gy + " 0 20 " + (gy + 1) + " 0 oak_planks");
             ctx.waitTicks(10);
             shot("wall_on");
             off("NoRender");
             ctx.waitTicks(5);
             shot("wall_off");
             on("NoRender");
-            cmd("setblock 20 " + (gy + 1) + " 0 air");
+            cmd("fill 20 " + gy + " 0 20 " + (gy + 1) + " 0 air");
             ctx.waitTicks(30);
             cmd("damage @p 2 minecraft:generic");
             ctx.waitTicks(2);
