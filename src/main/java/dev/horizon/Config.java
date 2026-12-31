@@ -48,16 +48,19 @@ public final class Config {
     }
 
     public static void load() {
-        Path file = path();
-        if (!Files.exists(file)) {
-            loaded = true;
-            return;
-        }
         Properties p = new Properties();
-        try (InputStream in = Files.newInputStream(file)) {
-            p.load(in);
-        } catch (IOException e) {
-            return;
+        // the settings shipped with the client; the player's own file, once there is one, wins
+        try (InputStream in = Config.class.getResourceAsStream("/horizon-defaults.properties")) {
+            if (in != null) p.load(in);
+        } catch (IOException ignored) {
+        }
+        Path file = path();
+        if (Files.exists(file)) {
+            try (InputStream in = Files.newInputStream(file)) {
+                p.load(in);
+            } catch (IOException e) {
+                return;
+            }
         }
         Theme.accentR = i(p, "theme.accentR", Theme.accentR);
         Theme.accentG = i(p, "theme.accentG", Theme.accentG);

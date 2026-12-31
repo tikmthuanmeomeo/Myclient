@@ -82,10 +82,6 @@ public class Horizon implements ClientModInitializer {
         mm.register(dev.horizon.modules.HudElements.create());
         Config.load();
         ClientLifecycleEvents.CLIENT_STOPPING.register(c -> Config.save());
-        if (!moduleList.isEnabled() && !java.nio.file.Files.exists(
-                net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("horizon.properties"))) {
-            moduleList.setEnabled(true);
-        }
         Runtime.getRuntime().addShutdownHook(new Thread(Config::save));
     }
 
