@@ -26,8 +26,8 @@ import org.lwjgl.glfw.GLFW;
 
 /** Click GUI: categories on the left, modules in the middle, settings of the selected module on the right. */
 public class HorizonScreen extends Screen {
-    private static final String[] PAGES = {"Combat", "Visual", "Base Finder", "Movement", "Colors"};
-    private static final int COLOR_PAGE = 4;
+    private static final String[] PAGES = {"Combat", "Visual", "Base Finder", "Movement", "Player", "Colors"};
+    private static final int COLOR_PAGE = 5;
     private static final int[][] ACCENT_PRESETS = {
         {140, 100, 255}, {70, 140, 255}, {60, 210, 230}, {80, 220, 120},
         {240, 200, 60}, {255, 140, 60}, {255, 80, 90}, {255, 110, 200}
@@ -43,9 +43,9 @@ public class HorizonScreen extends Screen {
     private static final Identifier F_SECTION = Identifier.of("horizon", "section");
 
     // per page: module shown in the settings panel
-    private static final Module[] SELECTED = new Module[5];
-    private static final double[] SCROLL = new double[5];
-    private static final double[] SET_SCROLL = new double[5];
+    private static final Module[] SELECTED = new Module[6];
+    private static final double[] SCROLL = new double[6];
+    private static final double[] SET_SCROLL = new double[6];
     private static int page;
     private final Map<Module, Float> hover = new HashMap<>();
     private final Map<Object, Float> anim = new HashMap<>();
@@ -198,7 +198,7 @@ public class HorizonScreen extends Screen {
         text(ctx, "H", px + 10, py + 13, 0xFFFFFFFF, F_LOGO);
         text(ctx, "Horizon", px + 30, py + 13, 0xFFFFFFFF, F_MODULE);
         int ny = py + 36;
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             drawNav(ctx, i, px + 6, ny, sb - 12, mx, my);
             ny += 20;
         }
@@ -352,7 +352,7 @@ public class HorizonScreen extends Screen {
     }
 
     private List<Module> modulesFor(int idx) {
-        Category c = idx == 0 ? Category.COMBAT : idx == 1 ? Category.VISUAL : idx == 2 ? Category.BASEFINDER : Category.MOVEMENT;
+        Category c = idx == 0 ? Category.COMBAT : idx == 1 ? Category.VISUAL : idx == 2 ? Category.BASEFINDER : idx == 3 ? Category.MOVEMENT : Category.PLAYER;
         List<Module> out = new ArrayList<>();
         for (Module m : Zenoware.getInstance().getModuleManager().all()) {
             if (m.getCategory() == c) out.add(m);

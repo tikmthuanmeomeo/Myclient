@@ -11,10 +11,13 @@ public final class CustomFov extends Module {
     private static float screenEffectScale = 1.0f;
 
     private final NumberSetting fov = addSetting(new NumberSetting("FOV", "Field of view in degrees", 110, 30, 160, 1));
+    private final NumberSetting handSize = addSetting(new NumberSetting("Hand Size", "Size of your hand and held item", 1.0, 0.3, 2.0, 0.05));
+    private final NumberSetting mineSpeed = addSetting(new NumberSetting("Mine Swing", "Speed of the arm swing while mining", 1.0, 0.25, 3.0, 0.05));
+    private final NumberSetting hitSpeed = addSetting(new NumberSetting("Hit Swing", "Speed of the arm swing when hitting", 1.0, 0.25, 3.0, 0.05));
     private int culledFov = Integer.MIN_VALUE;
 
     public CustomFov() {
-        super("Custom FOV", "Changes your field of view (FOV)", Category.VISUAL, -1);
+        super("Custom FOV", "Field of view, hand size and swing speed", Category.PLAYER, -1);
         this.fov.onChanged(value -> this.onFovChanged());
     }
 
@@ -30,6 +33,21 @@ public final class CustomFov extends Module {
         active = null;
         this.culledFov = Integer.MIN_VALUE;
         scheduleTerrainUpdate();
+    }
+
+    /** 1 while the module is off. */
+    public static float handSize() {
+        CustomFov m = active;
+        return m == null ? 1.0f : m.handSize.getValue().floatValue();
+    }
+
+    /** How much faster the arm swings right now; only the animation, never how fast blocks break or hits land. */
+    public static float swingSpeed() {
+        CustomFov m = active;
+        if (m == null) return 1.0f;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        boolean mining = mc.interactionManager != null && mc.interactionManager.isBreakingBlock();
+        return (mining ? m.mineSpeed : m.hitSpeed).getValue().floatValue();
     }
 
     private int fovInt() {

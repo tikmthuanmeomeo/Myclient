@@ -23,7 +23,7 @@ public final class ModuleList extends HudModule {
     private List<Module> entries(TextRenderer tr) {
         List<Module> on = new ArrayList<>();
         for (Module m : Zenoware.getInstance().getModuleManager().all()) {
-            if (m.isEnabled() && m.getCategory() != Category.PLAYER && m.getCategory() != Category.HUD && m.getCategory() != Category.SKIN) on.add(m);
+            if (m.isEnabled() && !(m instanceof dev.zenoware.module.MCFriend) && m.getCategory() != Category.HUD && m.getCategory() != Category.SKIN) on.add(m);
         }
         on.sort(Comparator.comparingInt((Module m) -> -tr.getWidth(m.getName())));
         return on;

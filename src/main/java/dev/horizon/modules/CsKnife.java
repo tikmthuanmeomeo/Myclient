@@ -188,7 +188,7 @@ public final class CsKnife extends Module {
             this.slashStart = now;
         }
         this.lastSwing = swing;
-        float progress = (now - this.slashStart) / (float) SLASH_NANOS;
+        float progress = (now - this.slashStart) / (SLASH_NANOS / CustomFov.swingSpeed());
         boolean swinging = this.slashStart != 0L && progress < 1.0f;
         float slash = swinging ? progress : 0.0f;
 
