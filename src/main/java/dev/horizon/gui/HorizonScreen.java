@@ -426,6 +426,7 @@ public class HorizonScreen extends Screen {
     }
 
     public static String keyName(int key) {
+        if (key >= GLFW.GLFW_KEY_F1 && key <= GLFW.GLFW_KEY_F25) return "F" + (key - GLFW.GLFW_KEY_F1 + 1);
         String n = GLFW.glfwGetKeyName(key, 0);
         if (n != null) return n.toUpperCase();
         return switch (key) {
