@@ -55,6 +55,8 @@ public final class KillAura extends Module {
     private final ModeSetting autoSwap = addSetting(new ModeSetting("Auto Swap", "None: use what you hold. Normal: switch to your weapon. Silent: only the server sees the switch", "None", "None", "Normal", "Silent"));
     // hotbar slot the server was told to hold, -1 = the one you hold
     private int silentSlot = -1;
+    // what you held when that was sent; changing slot makes the game tell the server again
+    private int silentFrom = -1;
     private boolean noSprint;
     private final Random random = new Random();
     private long nextHit;
@@ -159,9 +161,10 @@ public final class KillAura extends Module {
             this.endSilent();
             return true;
         }
-        if (this.silentSlot != weapon) {
+        if (this.silentSlot != weapon || this.silentFrom != held) {
             player.networkHandler.sendPacket(new UpdateSelectedSlotC2SPacket(weapon));
             this.silentSlot = weapon;
+            this.silentFrom = held;
             // the server applies the weapon's damage on its next tick
             return false;
         }
