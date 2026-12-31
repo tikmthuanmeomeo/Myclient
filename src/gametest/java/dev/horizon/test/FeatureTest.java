@@ -87,13 +87,19 @@ public class FeatureTest implements FabricClientGameTest {
             // pearl: the target is to the side, the camera looks straight ahead (+z)
             cmd("kill @e[type=zombie]");
             tp(0.5, gy, 0.5);
-            cmd("summon zombie 3.0 " + gy + " 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,attributes:[{id:\"minecraft:max_health\",base:400}],Health:400f}");
+            cmd("summon zombie 2.4 " + gy + " 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,attributes:[{id:\"minecraft:max_health\",base:400}],Health:400f}");
             cmd("item replace entity @a hotbar.1 with ender_pearl 4");
             ctx.runOnClient(mc -> { mc.player.setYaw(0); mc.player.setPitch(0); mc.player.getInventory().setSelectedSlot(1); });
             mode("KillAura", "Auto Swap", "None");
             ctx.waitTicks(5);
             on("KillAura");
             ctx.waitTicks(30);
+            System.out.println("FEAT pearlSetup " + ctx.computeOnClient(mc -> {
+                StringBuilder b = new StringBuilder("auraOn=" + module("KillAura").isRuntimeActive() + " canAct=" + dev.zenoware.InteractionCoordinator.canAct());
+                for (var e : mc.world.getEntities()) if (e instanceof net.minecraft.entity.mob.ZombieEntity) b.append(" zombie@").append(e.distanceTo(mc.player)).append(" alive=").append(e.isAlive());
+                for (var st : module("KillAura").getSettings()) if (java.util.List.of("Mobs", "Rotation", "Only Sword", "Attack Range").contains(st.getName())) b.append(' ').append(st.getName()).append('=').append(st.getValue());
+                return b.toString();
+            }));
             System.out.println("FEAT pearl " + ctx.computeOnClient(mc -> {
                 String info = "owner=" + dev.zenoware.ViewController.getOwner() + " head=" + mc.player.getYaw() + " camera=" + dev.zenoware.ViewController.yawOffset();
                 mc.interactionManager.interactItem(mc.player, net.minecraft.util.Hand.MAIN_HAND);
@@ -136,6 +142,8 @@ public class FeatureTest implements FabricClientGameTest {
             tp(30.5, gy, 0.5);
             cmd("fill 24 " + (gy - 1) + " -6 36 " + (gy - 1) + " 8 obsidian");
             cmd("effect give @a resistance infinite 4");
+            cmd("attribute @p minecraft:explosion_knockback_resistance base set 1");
+            cmd("attribute @p minecraft:knockback_resistance base set 1");
             cmd("item replace entity @a hotbar.0 with end_crystal 64");
             cmd("item replace entity @a hotbar.1 with iron_pickaxe");
             cmd("item replace entity @a weapon.offhand with totem_of_undying");
