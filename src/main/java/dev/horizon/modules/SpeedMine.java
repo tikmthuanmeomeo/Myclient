@@ -2,7 +2,10 @@ package dev.horizon.modules;
 
 import dev.zenoware.module.BooleanSetting;
 import dev.zenoware.module.Category;
+import dev.zenoware.module.ModeSetting;
 import dev.zenoware.module.Module;
+import net.minecraft.client.render.DrawStyle;
+import net.minecraft.util.math.Box;
 import dev.zenoware.module.NumberSetting;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
@@ -29,6 +32,7 @@ public final class SpeedMine extends Module {
     private final BooleanSetting rotate = addSetting(new BooleanSetting("Rotate", "Look at the block when starting and breaking", true));
     private final BooleanSetting render = addSetting(new BooleanSetting("Render", "Outline the block and its progress", true));
 
+    private final ModeSetting renderMode = addSetting(new ModeSetting("Render Mode", "InOut: a box growing from the middle. Outline: thin lines", "InOut", "InOut", "Outline"));
     private BlockPos target, queued;
     private Direction side, queuedSide;
     private float progress;
@@ -171,6 +175,19 @@ public final class SpeedMine extends Module {
     public static void renderWorld() {
         SpeedMine m = instance;
         if (m == null || !m.isRuntimeActive() || !m.render.getValue()) return;
+        if (m.renderMode.is("InOut")) {
+            if (m.target != null) {
+                double size = m.broken ? 1.0 : Math.max(0.05, Math.min(1.0, m.progress));
+                // red while mining, turning green as it finishes
+                int rgb = m.broken ? 0x66E08A : java.awt.Color.HSBtoRGB((float) size * 0.33f, 0.8f, 1f) & 0xFFFFFF;
+                Box grown = new Box(m.target).contract((1.0 - size) / 2.0);
+                GizmoDrawing.box(grown, DrawStyle.filled((m.broken ? 0x30000000 : 0x60000000) | rgb)).ignoreOcclusion();
+                GizmoDrawing.box(grown, DrawStyle.stroked(0xFF000000 | rgb, 2.0f)).ignoreOcclusion();
+                GizmoDrawing.box(new Box(m.target), DrawStyle.stroked(0x80FFFFFF, 1.0f)).ignoreOcclusion();
+            }
+            if (m.queued != null) GizmoDrawing.box(new Box(m.queued), DrawStyle.stroked(0xFFE8C15A, 2.0f)).ignoreOcclusion();
+            return;
+        }
         if (m.target != null) outline(m.target, 1.0, m.broken ? 0xFF66E08A : 0x80FFFFFF);
         if (m.target != null && !m.broken) outline(m.target, Math.max(0.05, Math.min(1.0, m.progress)), 0xFFFF6B6B);
         if (m.queued != null) outline(m.queued, 1.0, 0xFFE8C15A);

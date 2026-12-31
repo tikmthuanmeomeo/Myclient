@@ -150,6 +150,16 @@ public final class StorageEsp extends Module {
         PROJECTION.set(projection);
     }
 
+    /** Screen position (real pixels) of a world point in this frame, or null when it is behind the camera. */
+    static float[] project(Vec3d point) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        Vec3d to = point.subtract(mc.gameRenderer.getCamera().getCameraPos());
+        Vector4f clip = new Matrix4f(PROJECTION).mul(VIEW).transform(new Vector4f((float) to.x, (float) to.y, (float) to.z, 1f));
+        if (clip.w <= 0.05f) return null;
+        float cx = mc.getWindow().getFramebufferWidth() / 2f, cy = mc.getWindow().getFramebufferHeight() / 2f;
+        return new float[]{cx + clip.x / clip.w * cx, cy - clip.y / clip.w * cy, clip.w};
+    }
+
     /** Draws the tracers on the HUD: it is drawn after the world, from this frame's camera, so it cannot lag. */
     public static void renderTracers(DrawContext ctx) {
         StorageEsp m = instance;

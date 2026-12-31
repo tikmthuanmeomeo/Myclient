@@ -17,7 +17,7 @@ public final class CustomFov extends Module {
     private int culledFov = Integer.MIN_VALUE;
 
     public CustomFov() {
-        super("Custom FOV", "Field of view, hand size and swing speed", Category.PLAYER, -1);
+        super("Custom FOV", "Field of view, hand size and swing speed", Category.VISUAL, -1);
         this.fov.onChanged(value -> this.onFovChanged());
     }
 

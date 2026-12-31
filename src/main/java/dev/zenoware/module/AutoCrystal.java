@@ -260,7 +260,7 @@ implements PlacementPreview.Callback, CrystalDriver {
     }
 
     private boolean canAct() {
-        return !(!this.isRuntimeActive() || !this.isInGame() || !InteractionCoordinator.mayAct(this) || !mc.isWindowFocused() || !this.isVisibleMode() || (Boolean)this.pauseUsingItem.getValue() != false && AutoCrystal.mc.player.isUsingItem() || (Boolean)this.pauseWeakness.getValue() != false && this.hasWeakness());
+        return !(dev.horizon.ManualLook.mining() || !this.isRuntimeActive() || !this.isInGame() || !InteractionCoordinator.mayAct(this) || !mc.isWindowFocused() || !this.isVisibleMode() || (Boolean)this.pauseUsingItem.getValue() != false && AutoCrystal.mc.player.isUsingItem() || (Boolean)this.pauseWeakness.getValue() != false && this.hasWeakness());
     }
 
     private boolean isVisibleMode() {
@@ -278,7 +278,7 @@ implements PlacementPreview.Callback, CrystalDriver {
         if (!this.isEnabled()) {
             return false;
         }
-        if (this.isRuntimeActive() && this.rotation.is("Visible") && AutoCrystal.mc.player != null && this.lock == AutoCrystal.mc.player && this.lock2 == AutoCrystal.mc.world && AutoCrystal.mc.player.age >= this.intValue && (!((Boolean)this.pauseUsingItem.getValue()).booleanValue() || !AutoCrystal.mc.player.isUsingItem())) {
+        if (!dev.horizon.ManualLook.mining() && this.isRuntimeActive() && this.rotation.is("Visible") && AutoCrystal.mc.player != null && this.lock == AutoCrystal.mc.player && this.lock2 == AutoCrystal.mc.world && AutoCrystal.mc.player.age >= this.intValue && (!((Boolean)this.pauseUsingItem.getValue()).booleanValue() || !AutoCrystal.mc.player.isUsingItem())) {
             int i = AutoCrystal.mc.player.age - this.intValue;
             return i <= 1 || (this.crystalTimingTracker.hasPendingPlace() || this.crystalTimingTracker.hasPendingBreak()) && (double)i <= (Double)this.responseTimeout.getValue();
         }
@@ -723,6 +723,7 @@ implements PlacementPreview.Callback, CrystalDriver {
                         return;
                     }
                     ViewController.acquire(ViewController.Owner.AUTOCRYSTAL);
+                    dev.zenoware.SharedRenderEffects.setTarget(this.snapshot2.victim());
                     this.lock = AutoCrystal.mc.player;
                     this.lock2 = AutoCrystal.mc.world;
                     this.intValue = AutoCrystal.mc.player.age;

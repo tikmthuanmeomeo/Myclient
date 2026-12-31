@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "dev.horizon.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["ClientPlayNetworkHandlerMixin", "EntityMixin", "CameraMixin", "LivingEntityMixin", "ClientPlayerEntityTickMixin", "GameRendererFovMixin", "InteractionManagerAccessor", "WorldRendererBlockOverlayMixin", "GameRendererAccessor", "HeldItemRendererMixin", "SequencedPacketInvoker", "SpeedMineMixin", "TitleScreenMixin", "EntityHideMixin", "NoArmorMixin", "NoFogMixin", "NoWallOverlayMixin", "NoHurtCamMixin", "HandSettingsMixin", "SwingSpeedMixin", "ChatHudAccessor", "FovInvoker", "SkyMixin", "SkyRenderingMixin", "PanoramaMixin", "HandOutlineMixin", "PendingSequenceInvoker"],
+  "client": ["ClientPlayNetworkHandlerMixin", "EntityMixin", "CameraMixin", "LivingEntityMixin", "ClientPlayerEntityTickMixin", "GameRendererFovMixin", "InteractionManagerAccessor", "WorldRendererBlockOverlayMixin", "GameRendererAccessor", "HeldItemRendererMixin", "SequencedPacketInvoker", "SpeedMineMixin", "TitleScreenMixin", "PearlLookMixin", "EntityHideMixin", "NoArmorMixin", "NoFogMixin", "NoWallOverlayMixin", "NoHurtCamMixin", "HandSettingsMixin", "SwingSpeedMixin", "ChatHudAccessor", "FovInvoker", "SkyMixin", "SkyRenderingMixin", "PanoramaMixin", "HandOutlineMixin", "PendingSequenceInvoker"],
   "injectors": {"defaultRequire": 0}
 }

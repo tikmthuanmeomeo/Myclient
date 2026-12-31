@@ -44,22 +44,145 @@ public class FeatureTest implements FabricClientGameTest {
             cmd("difficulty peaceful");
             ctx.waitTicks(30);
             gy = ctx.computeOnClient(mc -> (int) Math.round(mc.player.getY()));
-            // a fresh install has no config file: the shipped settings must be in effect
-            System.out.println("FEAT defaults " + ctx.computeOnClient(mc -> {
-                StringBuilder out = new StringBuilder();
-                for (String n : new String[]{"KillAura", "AutoTotem", "Sky", "ModuleList", "Speed", "Free Cam", "Hand Outline", "AutoCrystal V2"}) {
-                    Module m = module(n);
-                    out.append(n).append('=').append(m.isEnabled()).append(" key=").append(m.getKeyBind()).append(' ');
-                    for (var st : m.getSettings()) {
-                        if (java.util.List.of("Mode", "Speed", "Glow Size", "Rotation").contains(st.getName())) out.append(st.getName()).append(':').append(st.getValue()).append(' ');
-                    }
-                    out.append("| ");
+            // start from a clean slate: the shipped settings switch a lot on
+            ctx.runOnClient(mc -> {
+                for (Module m : Zenoware.getInstance().getModuleManager().all()) m.disable();
+                mc.onWindowFocusChanged(true);
+            });
+            cmd("time set noon");
+            cmd("difficulty easy");
+            cmd("gamemode survival @a");
+
+            // KillAura with silent swap against a mob, holding dirt
+            tp(0.5, gy, 0.5);
+            cmd("item replace entity @a hotbar.0 with dirt");
+            cmd("item replace entity @a hotbar.3 with netherite_sword");
+            cmd("summon zombie 0.5 " + gy + " 2.8 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Tags:[\"t\"],attributes:[{id:\"minecraft:max_health\",base:400}],Health:400f}");
+            ctx.waitTicks(10);
+            ctx.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(0));
+            mode("KillAura", "Hit Mode", "1.9");
+            mode("KillAura", "Auto Swap", "Silent");
+            ctx.runOnClient(mc -> {
+                for (var st : module("KillAura").getSettings()) {
+                    if (st.getName().equals("Mobs") && st instanceof BooleanSetting z && !z.getValue()) z.toggle();
+                    if (st.getName().equals("Smart Crit") && st instanceof BooleanSetting z && z.getValue()) z.toggle();
                 }
-                return out.append("accent=").append(dev.horizon.Theme.accentR).append(',').append(dev.horizon.Theme.accentG).toString();
+            });
+            double before = zombieHealth();
+            on("KillAura");
+            ctx.waitTicks(60);
+            System.out.println("FEAT silent damage=" + (before - zombieHealth()) + " clientSlot=" + ctx.computeOnClient(mc -> mc.player.getInventory().getSelectedSlot())
+                + " serverSlot=" + serverSlot() + " hudTarget=" + ctx.computeOnClient(mc -> String.valueOf(dev.zenoware.SharedRenderEffects.getLivingEntity())));
+
+            // Target ESP, one shot per mode
+            ctx.runOnClient(mc -> mc.player.setPitch(10));
+            on("Target ESP");
+            for (String m : new String[]{"Crescent", "Electric", "Spirits"}) {
+                mode("Target ESP", "Mode", m);
+                ctx.waitTicks(8);
+                shot("esp_" + m);
+            }
+            off("Target ESP");
+
+            // a pearl thrown while the head is turned away must follow the crosshair
+            cmd("item replace entity @a hotbar.1 with ender_pearl 4");
+            ctx.waitTicks(5);
+            ctx.runOnClient(mc -> mc.player.setYaw(90));
+            ctx.waitTicks(20);
+            System.out.println("FEAT pearl " + ctx.computeOnClient(mc -> {
+                var owner = dev.zenoware.ViewController.getOwner();
+                float head = mc.player.getYaw(), cam = dev.zenoware.ViewController.yawOffset();
+                mc.player.getInventory().setSelectedSlot(1);
+                mc.interactionManager.interactItem(mc.player, net.minecraft.util.Hand.MAIN_HAND);
+                return "owner=" + owner + " head=" + head + " camera=" + cam;
             }));
-            ctx.waitTicks(40);
-            shot("defaults");
+            System.out.println("FEAT pearlVelocity=" + sp.getServer().computeOnServer(v -> {
+                for (var e : v.getOverworld().iterateEntities()) {
+                    if (e instanceof net.minecraft.entity.projectile.thrown.EnderPearlEntity pe) return String.format("x=%.2f z=%.2f", pe.getVelocity().x, pe.getVelocity().z);
+                }
+                return "none";
+            }));
+            off("KillAura");
+            System.out.println("FEAT afterOff serverSlot=" + serverSlot());
+            cmd("kill @e[type=zombie]");
+            cmd("kill @e[type=ender_pearl]");
+            ctx.waitTicks(20);
+
+            // FeetPlace preview and SpeedMine's growing box
+            cmd("clear @a");
+            tp(10.5, gy, 0.5);
+            cmd("item replace entity @a hotbar.0 with obsidian 64");
+            cmd("setblock 10 " + gy + " 4 obsidian");
+            cmd("item replace entity @a hotbar.1 with iron_pickaxe");
+            ctx.runOnClient(mc -> mc.player.setPitch(45));
+            on("FeetPlace");
+            ctx.waitTicks(20);
+            shot("feet");
+            off("FeetPlace");
+            tp(10.5, gy, 1.5);
+            cmd("fill 9 " + gy + " 0 11 " + gy + " 2 air");
+            ctx.runOnClient(mc -> { mc.player.setPitch(20); mc.player.setYaw(0); });
+            on("SpeedMine");
+            ctx.runOnClient(mc -> mc.interactionManager.attackBlock(new BlockPos(10, gy, 4), Direction.NORTH));
+            ctx.waitTicks(60);
+            shot("mine");
+            off("SpeedMine");
+
+            // AutoCrystal V2: fights, lets go while mining, then goes on
+            cmd("difficulty hard");
+            tp(30.5, gy, 0.5);
+            cmd("fill 24 " + (gy - 1) + " -6 36 " + (gy - 1) + " 8 obsidian");
+            cmd("effect give @a resistance infinite 4");
+            cmd("item replace entity @a hotbar.0 with end_crystal 64");
+            cmd("item replace entity @a hotbar.1 with iron_pickaxe");
+            cmd("item replace entity @a weapon.offhand with totem_of_undying");
+            ctx.waitTicks(10);
+            on("FakePlayer");
+            ctx.waitTicks(10);
+            tp(30.5, gy, -2.5);
+            ctx.runOnClient(mc -> {
+                mc.player.setYaw(0);
+                mc.player.setPitch(30);
+                mc.player.getInventory().setSelectedSlot(0);
+                mc.onWindowFocusChanged(true);
+            });
+            on("AutoCrystal V2");
+            ctx.waitTicks(20);
+            System.out.println("FEAT v2 fighting used=" + (64 - crystalsInHotbar()) + " owner=" + ctx.computeOnClient(mc -> dev.zenoware.ViewController.getOwner().name()));
+            ctx.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(1));
+            ctx.getInput().holdMouse(0);
+            ctx.waitTicks(15);
+            int mid = crystalsInHotbar();
+            ctx.waitTicks(20);
+            System.out.println("FEAT v2 mining usedMeanwhile=" + (mid - crystalsInHotbar()) + " owner=" + ctx.computeOnClient(mc -> dev.zenoware.ViewController.getOwner().name()));
+            ctx.getInput().releaseMouse(0);
+            off("AutoCrystal V2");
+            off("FakePlayer");
+
+            ctx.runOnClient(mc -> mc.setScreen(new dev.horizon.gui.SkinScreen()));
+            ctx.waitTicks(10);
+            shot("skin_panel");
+            ctx.runOnClient(mc -> mc.setScreen(new dev.horizon.gui.HudEditorScreen()));
+            ctx.waitTicks(10);
+            shot("hud_panel");
         }
+    }
+
+    private double zombieHealth() {
+        return sp.getServer().computeOnServer(v -> {
+            for (var e : v.getOverworld().iterateEntities()) {
+                if (e instanceof net.minecraft.entity.mob.ZombieEntity z) return (double) z.getHealth();
+            }
+            return 0.0;
+        });
+    }
+
+    private int serverSlot() {
+        return sp.getServer().computeOnServer(v -> v.getPlayerManager().getPlayerList().get(0).getInventory().getSelectedSlot());
+    }
+
+    private int crystalsInHotbar() {
+        return ctx.computeOnClient(mc -> mc.player.getInventory().getStack(0).getCount());
     }
 
     private void click(double x, double y, int button) {
