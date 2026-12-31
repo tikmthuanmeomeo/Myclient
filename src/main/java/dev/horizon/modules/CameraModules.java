@@ -23,7 +23,7 @@ public final class CameraModules {
         private Perspective before;
 
         protected Detached(String name, String description) {
-            super(name, description, Category.VISUAL, -1);
+            super(name, description, Category.PLAYER, -1);
         }
 
         @Override

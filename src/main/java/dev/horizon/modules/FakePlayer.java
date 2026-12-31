@@ -31,7 +31,7 @@ public final class FakePlayer extends Module {
     private final Map<Integer, Vec3d> crystals = new HashMap<>();
 
     public FakePlayer() {
-        super("FakePlayer", "Client-side dummy target: takes simulated crystal damage, pops a totem, never dies", Category.COMBAT, -1);
+        super("FakePlayer", "Client-side dummy target: takes simulated crystal damage, pops a totem, never dies", Category.PLAYER, -1);
     }
 
     @Override

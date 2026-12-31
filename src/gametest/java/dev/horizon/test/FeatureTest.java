@@ -46,38 +46,61 @@ public class FeatureTest implements FabricClientGameTest {
             gy = ctx.computeOnClient(mc -> (int) Math.round(mc.player.getY()));
             tp(0.5, gy, 0.5);
             cmd("time set noon");
-            // a double chest (north facing: left half, then right half to its east), a single chest, one behind the player
-            cmd("setblock -3 " + gy + " 7 chest[facing=north,type=left]");
-            cmd("setblock -2 " + gy + " 7 chest[facing=north,type=right]");
-            cmd("setblock 3 " + gy + " 7 chest");
-            cmd("setblock 4 " + gy + " -6 barrel");
-            ctx.runOnClient(mc -> mc.player.setPitch(15));
-            on("Storage ESP");
-            ctx.waitTicks(30);
-            System.out.println("FEAT esp entries=" + ctx.computeOnClient(mc -> {
-                try {
-                    var f = dev.horizon.modules.StorageEsp.class.getDeclaredField("found");
-                    f.setAccessible(true);
-                    var m = module("Storage ESP");
-                    return String.valueOf(((java.util.List<?>) f.get(m)).size());
-                } catch (ReflectiveOperationException ex) {
-                    return ex.toString();
-                }
-            }));
-            shot("t_front");
-            ctx.runOnClient(mc -> { mc.player.setYaw(35); mc.player.setPitch(25); });
-            ctx.waitTicks(3);
-            shot("t_turned");
-            // walking with view bobbing on: line ends must stay on the boxes
-            ctx.getInput().holdKey(o -> o.forwardKey);
-            ctx.waitTicks(8);
-            shot("t_walk");
-            ctx.getInput().releaseKey(o -> o.forwardKey);
-            ctx.runOnClient(mc -> mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK));
+            cmd("gamemode survival @a");
+            cmd("item replace entity @a hotbar.0 with diamond_sword");
+            ctx.waitTicks(10);
+            ctx.runOnClient(mc -> mc.setScreen(new dev.horizon.gui.HorizonScreen()));
             ctx.waitTicks(5);
-            shot("t_f5");
-            off("Storage ESP");
+            double sc = ctx.computeOnClient(mc -> (double) mc.getWindow().getScaleFactor());
+            int w = ctx.computeOnClient(mc -> mc.getWindow().getScaledWidth());
+            int h = ctx.computeOnClient(mc -> mc.getWindow().getScaledHeight());
+            int ph = Math.min(h - 8, 300), py = (h - ph) / 2, pw = Math.min(w - 8, 500), px = (w - pw) / 2;
+            // fifth sidebar entry
+            click((px + 30) * sc, (py + 36 + 4 * 20 + 9) * sc, 0);
+            shot("player_tab");
+            ctx.runOnClient(mc -> mc.setScreen(null));
+            ctx.waitTicks(10);
+            shot("hand_1");
+            System.out.println("FEAT swing off=" + swingTicks());
+            on("Custom FOV");
+            number("Custom FOV", "Hand Size", 0.5);
+            ctx.waitTicks(10);
+            shot("hand_small");
+            number("Custom FOV", "Hand Size", 1.6);
+            ctx.waitTicks(10);
+            shot("hand_big");
+            number("Custom FOV", "Hand Size", 1.0);
+            number("Custom FOV", "Hit Swing", 0.5);
+            System.out.println("FEAT swing hit0.5=" + swingTicks());
+            number("Custom FOV", "Hit Swing", 2.0);
+            System.out.println("FEAT swing hit2=" + swingTicks());
+            off("Custom FOV");
+            System.out.println("FEAT swing offAgain=" + swingTicks());
+            on("Free Cam");
+            ctx.waitTicks(5);
+            System.out.println("FEAT freecam=" + ctx.computeOnClient(mc -> mc.options.getPerspective().name()));
+            off("Free Cam");
         }
+    }
+
+    private void number(String module, String setting, double value) {
+        ctx.runOnClient(mc -> {
+            for (var st : module(module).getSettings()) {
+                if (st.getName().equals(setting) && st instanceof dev.zenoware.module.NumberSetting n) n.setClampedValue(value);
+            }
+        });
+    }
+
+    /** Ticks one swing of the main hand takes. */
+    private int swingTicks() {
+        ctx.waitTicks(30);
+        ctx.runOnClient(mc -> mc.player.swingHand(net.minecraft.util.Hand.MAIN_HAND));
+        int n = 0;
+        while (n < 40 && ctx.computeOnClient(mc -> mc.player.handSwinging)) {
+            ctx.waitTick();
+            n++;
+        }
+        return n;
     }
 
     private void click(double x, double y, int button) {
