@@ -91,6 +91,9 @@ public class FeatureTest implements FabricClientGameTest {
             cmd("item replace entity @a hotbar.1 with ender_pearl 4");
             ctx.runOnClient(mc -> { mc.player.setYaw(0); mc.player.setPitch(0); mc.player.getInventory().setSelectedSlot(1); });
             mode("KillAura", "Auto Swap", "None");
+            ctx.runOnClient(mc -> {
+                for (var st : module("KillAura").getSettings()) if (st.getName().equals("Only Sword") && st instanceof BooleanSetting z && z.getValue()) z.toggle();
+            });
             ctx.waitTicks(5);
             on("KillAura");
             ctx.waitTicks(30);
