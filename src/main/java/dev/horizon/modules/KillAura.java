@@ -17,6 +17,7 @@ import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.tag.ItemTags;
+import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Box;
@@ -51,6 +52,9 @@ public final class KillAura extends Module {
     private final BooleanSetting backTrack = addSetting(new BooleanSetting("BackTrack", "Delays the target's movement so it stays where it was a moment ago", false));
     private final NumberSetting backTrackDelay = addSetting(new NumberSetting("BackTrack Delay", "Milliseconds the target is held back", 250.0, 0.0, 1000.0, 50.0));
 
+    private final ModeSetting autoSwap = addSetting(new ModeSetting("Auto Swap", "None: use what you hold. Normal: switch to your weapon. Silent: only the server sees the switch", "None", "None", "Normal", "Silent"));
+    // hotbar slot the server was told to hold, -1 = the one you hold
+    private int silentSlot = -1;
     private boolean noSprint;
     private final Random random = new Random();
     private long nextHit;
@@ -91,6 +95,7 @@ public final class KillAura extends Module {
         this.noSprint = false;
         BackTrack.releaseAll();
         this.restoreView();
+        this.endSilent();
     }
 
     @Override
@@ -104,12 +109,16 @@ public final class KillAura extends Module {
             this.restoreView();
             return;
         }
-        if (this.onlySword.getValue() && !player.getMainHandStack().isIn(ItemTags.SWORDS)) {
+        int weapon = this.autoSwap.is("None") ? -1 : weaponSlot(player);
+        if (this.onlySword.getValue() && weapon < 0 && !player.getMainHandStack().isIn(ItemTags.SWORDS)) {
+            this.endSilent();
             BackTrack.releaseAll();
             this.releaseSmoothly(player);
             return;
         }
         LivingEntity target = this.findTarget(mc);
+        if (target == null) this.endSilent();
+        else dev.zenoware.SharedRenderEffects.setTarget(target);
         BackTrack.update(this.backTrack.getValue() ? target : null, this.backTrackDelay.getValue().longValue());
         if (target == null) {
             this.releaseSmoothly(player);
@@ -124,7 +133,7 @@ public final class KillAura extends Module {
         this.holdingView = true;
         // attack with the rotation the server already has (set and sent last tick), then turn for the next one
         if (!player.isUsingItem() && this.aimedAt(player, target)) {
-            if (this.critReady(mc, player)) this.tryAttack(mc, player, target);
+            if (this.critReady(mc, player) && this.holdWeapon(player, weapon)) this.tryAttack(mc, player, target);
         }
         Box box = target.getBoundingBox();
         if (this.rotation.is(HVH)) {
@@ -133,6 +142,44 @@ public final class KillAura extends Module {
         } else {
             turn(player, aimPoint(player.getEyePos(), box), VISIBLE_TURN, VISIBLE_TURN);
         }
+    }
+
+    /** @return true when the weapon is in hand as far as the server knows, so the hit can go out. */
+    private boolean holdWeapon(ClientPlayerEntity player, int weapon) {
+        int held = player.getInventory().getSelectedSlot();
+        if (weapon < 0 || this.autoSwap.is("Normal")) {
+            this.endSilent();
+            if (weapon >= 0 && weapon != held) {
+                player.getInventory().setSelectedSlot(weapon);
+                return false;
+            }
+            return true;
+        }
+        if (weapon == held) {
+            this.endSilent();
+            return true;
+        }
+        if (this.silentSlot != weapon) {
+            player.networkHandler.sendPacket(new UpdateSelectedSlotC2SPacket(weapon));
+            this.silentSlot = weapon;
+            // the server applies the weapon's damage on its next tick
+            return false;
+        }
+        return true;
+    }
+
+    private void endSilent() {
+        if (this.silentSlot < 0) return;
+        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        if (player != null) player.networkHandler.sendPacket(new UpdateSelectedSlotC2SPacket(player.getInventory().getSelectedSlot()));
+        this.silentSlot = -1;
+    }
+
+    /** A sword in the hotbar, else an axe, else -1. */
+    private static int weaponSlot(ClientPlayerEntity player) {
+        for (int i = 0; i < 9; i++) if (player.getInventory().getStack(i).isIn(ItemTags.SWORDS)) return i;
+        for (int i = 0; i < 9; i++) if (player.getInventory().getStack(i).isIn(ItemTags.AXES)) return i;
+        return -1;
     }
 
     /** On the ground without jumping: hit normally. Jumping or airborne: wait for the falling part. */

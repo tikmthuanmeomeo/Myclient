@@ -123,9 +123,8 @@ public class HudEditorScreen extends Screen {
                 String label = option ? row.option().getDisplayName()
                     : binding == row.element() ? "[press key]" : row.element().title();
                 ctx.drawText(textRenderer, label, x + (option ? 14 : 8), ty, on ? 0xFFFFFFFF : 0xFFB4B1AA, false);
-                Draw.rounded(ctx, bx, by, bx + bs, by + bs, 4, 0xFF5A5A5E);
-                Draw.rounded(ctx, bx + 1, by + 1, bx + bs - 1, by + bs - 1, 3, 0xFF262628);
-                if (on) tick(ctx, bx + bs / 2 - 4, by + bs / 2 - 3, Theme.accent());
+                int pill = Math.min(13, rh - 2);
+                Draw.pill(ctx, x + PANEL_W - 31, ry + (rh - pill) / 2, 23, pill, on ? 1f : 0f, Theme.accent(), 0xFF4A4A4E, 1f);
             }
             ry += rh;
         }
@@ -136,11 +135,6 @@ public class HudEditorScreen extends Screen {
     private void slide(int mx) {
         int x1 = panelX + SLIDER_X, x2 = panelX + PANEL_W - 9;
         sliding.setNormalizedValue(Math.max(0, Math.min(1, (mx - x1) / (double) (x2 - x1))));
-    }
-
-    private static void tick(DrawContext ctx, int x, int y, int color) {
-        for (int i = 0; i < 3; i++) ctx.fill(x + i, y + 2 + i, x + i + 1, y + 4 + i, color);
-        for (int i = 0; i < 5; i++) ctx.fill(x + 3 + i, y + 4 - i, x + 4 + i, y + 6 - i, color);
     }
 
     private static void outline(DrawContext ctx, int x, int y, int w, int h, int color) {

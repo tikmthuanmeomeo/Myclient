@@ -57,6 +57,7 @@ public class Horizon implements ClientModInitializer {
                     if (m instanceof dev.horizon.modules.HudModule hud && m.isEnabled()) hud.render(ctx);
                 }
                 dev.horizon.modules.StorageEsp.renderTracers(ctx);
+                dev.horizon.modules.TargetEsp.renderHud(ctx);
             });
         Module.toggleListener = (module, on) -> {
             if (Theme.notifications) Notifications.push(module.getName(), on);
@@ -76,7 +77,8 @@ public class Horizon implements ClientModInitializer {
             dev.horizon.modules.CameraModules.SMOOTH, dev.horizon.modules.CameraModules.FREE_CAM, dev.horizon.modules.CameraModules.FREE_LOOK,
             new dev.horizon.modules.HandOutline(), new dev.horizon.modules.ViewClip(), new dev.horizon.modules.Sky(),
             new dev.horizon.modules.StatusHud(),
-            new dev.horizon.modules.AntiTrap(), new dev.horizon.modules.NoRender());
+            new dev.horizon.modules.AntiTrap(), new dev.horizon.modules.NoRender(),
+            new dev.horizon.modules.TargetEsp());
         mm.register(dev.horizon.skin.SkinModule.all());
         dev.horizon.skin.SkinRender.register();
         mm.register(dev.horizon.modules.HudElements.create());

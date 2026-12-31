@@ -493,7 +493,7 @@ public final class AutoCrystalV2 extends Module implements Callback, CrystalDriv
    }
 
    private boolean canAct() {
-      if (!this.baseCanAct()) {
+      if (dev.horizon.ManualLook.mining() || !this.baseCanAct()) {
          return false;
       } else {
          return this.zPauseMining.getValue() && mc.interactionManager != null && mc.interactionManager.isBreakingBlock()
@@ -1049,6 +1049,7 @@ public final class AutoCrystalV2 extends Module implements Callback, CrystalDriv
          return false;
       } else if (this.isRuntimeActive()
          && this.rotation.is("Visible")
+         && !dev.horizon.ManualLook.mining()
          && mc.player != null
          && mc.world != null
          && this.lock == mc.player
@@ -1057,9 +1058,7 @@ public final class AutoCrystalV2 extends Module implements Callback, CrystalDriv
          && (!this.pauseUsingItem.getValue() || !mc.player.isUsingItem())) {
          int var1 = mc.player.age - this.intValue;
          long var2 = mc.world.getTime();
-         boolean var4 = this.lockedPlaceBase != null && var2 <= this.lockedPlaceExpireTick;
-         return var4
-            || var1 <= 1
+         return var1 <= 1
             || (this.crystalTimingTracker.hasPendingPlace() || this.crystalTimingTracker.hasPendingBreak()) && var1 <= this.responseTimeout.getValue();
       } else {
          return false;
@@ -1728,16 +1727,6 @@ public final class AutoCrystalV2 extends Module implements Callback, CrystalDriv
             } else {
                this.clickTiming.reset();
             }
-         } else if (this.lockedPlaceBase != null
-            && var1 <= this.lockedPlaceExpireTick
-            && this.rotation.is("Visible")
-            && InteractionCoordinator.isTurnOf(this)
-            && this.canAct()) {
-            Vec3d var3 = this.lockedCrystalAimPoint(this.lockedPlaceBase);
-            this.aimZenowareAt(var3);
-            EndCrystalEntity var4 = this.findCrystalOnBase(this.lockedPlaceBase);
-            boolean var5 = var4 != null && InteractionCoordinator.isTurnOf(var4, this.breakReach());
-            this.clickTiming.recordClick(mc.player.age, var5);
          }
       }
    }

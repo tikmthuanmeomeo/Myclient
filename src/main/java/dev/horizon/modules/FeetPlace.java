@@ -6,6 +6,9 @@ import dev.zenoware.module.Module;
 import dev.zenoware.module.NumberSetting;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.ShapeContext;
+import dev.zenoware.ViewController;
+import net.minecraft.client.render.DrawStyle;
+import net.minecraft.world.debug.gizmo.GizmoDrawing;
 import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -34,11 +37,19 @@ public final class FeetPlace extends Module {
     private final BooleanSetting air = addSetting(new BooleanSetting("Air", "Place in mid-air, without a block to click on", false));
     private final NumberSetting bpt = addSetting(new NumberSetting("BPT", "Blocks per tick", 2.0, 1.0, 8.0, 1.0));
     private final NumberSetting delay = addSetting(new NumberSetting("Delay", "Ticks to wait between placing rounds", 0.0, 0.0, 20.0, 1.0));
-    private final BooleanSetting rotate = addSetting(new BooleanSetting("Rotate", "Look at each block before placing it", true));
-    private int wait;
+    private final BooleanSetting rotate = addSetting(new BooleanSetting("Rotate", "Turn your head to each block (seen in F5, the camera stays)", true));
+    private final BooleanSetting render = addSetting(new BooleanSetting("Render", "Show where blocks go", true));
+    private final NumberSetting hue = addSetting(new NumberSetting("Color", "Colour of the boxes (position on the colour wheel)", 270.0, 0.0, 360.0, 5.0));
+    private final NumberSetting opacity = addSetting(new NumberSetting("Fill", "How solid the boxes are, %", 25.0, 0.0, 80.0, 5.0));
+    private static FeetPlace instance;
+    private List<BlockPos> shown = new ArrayList<>();
+    private int wait, holding;
 
     public FeetPlace() {
         super("FeetPlace", "Puts blocks around your feet", Category.COMBAT, -1);
+        instance = this;
+        hue.visibleWhen(render::getValue);
+        opacity.visibleWhen(render::getValue);
     }
 
     @Override
@@ -47,10 +58,23 @@ public final class FeetPlace extends Module {
     }
 
     @Override
+    public void onDisable() {
+        shown = new ArrayList<>();
+        release();
+    }
+
+    private void release() {
+        holding = 0;
+        if (ViewController.getOwner() == ViewController.Owner.AUTOTRAP) ViewController.tick(ViewController.Owner.AUTOTRAP);
+    }
+
+    @Override
     public void onTick() {
         MinecraftClient mc = MinecraftClient.getInstance();
         ClientPlayerEntity p = mc.player;
         if (p == null || mc.world == null || mc.interactionManager == null || mc.currentScreen != null || p.isSpectator()) return;
+        shown = targets(mc, p);
+        if (holding > 0 && --holding == 0) release();
         if (wait > 0) {
             wait--;
             return;
@@ -62,7 +86,7 @@ public final class FeetPlace extends Module {
         BlockState state = ((BlockItem) inv.getStack(slot).getItem()).getBlock().getDefaultState();
         int left = bpt.getValue().intValue();
         boolean placed = false;
-        for (BlockPos pos : targets(mc, p)) {
+        for (BlockPos pos : shown) {
             if (left <= 0) break;
             if (!free(mc, pos, state)) continue;
             BlockHitResult hit = support(mc, pos);
@@ -84,7 +108,6 @@ public final class FeetPlace extends Module {
             left--;
         }
         inv.setSelectedSlot(old);
-        if (rotate.getValue() && placed) p.networkHandler.sendPacket(new PlayerMoveC2SPacket.LookAndOnGround(p.getYaw(), p.getPitch(), p.isOnGround(), p.horizontalCollision));
         if (placed) wait = delay.getValue().intValue();
     }
 
@@ -139,10 +162,30 @@ public final class FeetPlace extends Module {
         return -1;
     }
 
-    private static void look(ClientPlayerEntity p, Vec3d at) {
+    /** Turns the head only: the camera stays where the mouse left it. */
+    private void look(ClientPlayerEntity p, Vec3d at) {
         Vec3d d = at.subtract(p.getEyePos());
         float yaw = (float) Math.toDegrees(Math.atan2(d.z, d.x)) - 90.0f;
         float pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z)));
+        ViewController.acquire(ViewController.Owner.AUTOTRAP);
+        if (ViewController.getOwner() == ViewController.Owner.AUTOTRAP) {
+            p.setYaw(yaw);
+            p.setPitch(pitch);
+            p.setHeadYaw(yaw);
+            holding = 6;
+        }
         p.networkHandler.sendPacket(new PlayerMoveC2SPacket.LookAndOnGround(yaw, pitch, p.isOnGround(), p.horizontalCollision));
+    }
+
+    /** Called inside the frame's gizmo scope. */
+    public static void renderWorld() {
+        FeetPlace m = instance;
+        if (m == null || !m.isRuntimeActive() || !m.render.getValue()) return;
+        int rgb = java.awt.Color.HSBtoRGB(m.hue.getValue().floatValue() / 360f, 0.75f, 1f) & 0xFFFFFF;
+        int fill = Math.round(m.opacity.getValue().floatValue() * 2.55f);
+        for (BlockPos pos : m.shown) {
+            if (fill > 0) GizmoDrawing.box(new Box(pos), DrawStyle.filled(fill << 24 | rgb)).ignoreOcclusion();
+            GizmoDrawing.box(new Box(pos), DrawStyle.stroked(0xFF000000 | rgb, 2.0f)).ignoreOcclusion();
+        }
     }
 }

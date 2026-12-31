@@ -78,10 +78,7 @@ public class SkinScreen extends Screen {
             } else {
                 boolean on = row.module().isEnabled();
                 ctx.drawText(textRenderer, row.module().getName(), x + 8, ry + 5, on ? 0xFFFFFFFF : 0xFFB4B1AA, false);
-                int bx = x + PANEL_W - 20, by = ry + 2;
-                Draw.rounded(ctx, bx, by, bx + 13, by + 13, 4, 0xFF5A5A5E);
-                Draw.rounded(ctx, bx + 1, by + 1, bx + 12, by + 12, 3, 0xFF262628);
-                if (on) Draw.rounded(ctx, bx + 3, by + 3, bx + 10, by + 10, 2, Theme.accent());
+                Draw.pill(ctx, x + PANEL_W - 31, ry + 2, 23, 13, on ? 1f : 0f, Theme.accent(), 0xFF4A4A4E, 1f);
             }
             ry += ROW_H;
         }

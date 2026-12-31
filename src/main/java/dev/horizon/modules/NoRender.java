@@ -15,7 +15,7 @@ public final class NoRender extends Module {
     private final BooleanSetting hurt = addSetting(new BooleanSetting("No Hurt Cam", "No screen shake when damaged", true));
 
     public NoRender() {
-        super("NoRender", "Hides items, armor, fog, the in-wall overlay and hurt shake", Category.VISUAL, -1);
+        super("NoRender", "Hides items, armor, fog, the in-wall overlay and hurt shake", Category.PLAYER, -1);
         instance = this;
     }
 
