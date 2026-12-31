@@ -1,5 +1,6 @@
 package dev.horizon.modules;
 
+import dev.zenoware.module.BooleanSetting;
 import dev.zenoware.module.Category;
 import dev.zenoware.module.Module;
 import dev.zenoware.module.NumberSetting;
@@ -23,6 +24,7 @@ public final class AutoTotem extends Module {
     private final NumberSetting stopTime = addSetting(new NumberSetting("Hold Ticks", "Ticks to keep standing after the swap (20 = 1 second)", 1.0, 1.0, 20.0, 1.0));
     private static AutoTotem instance;
 
+    private final BooleanSetting instant = addSetting(new BooleanSetting("Instant", "Swap in the same tick as the stop. Off: wait until the server has seen you standing", true));
     private Vec3d last;
     private boolean still;
     private int hold;
@@ -75,8 +77,8 @@ public final class AutoTotem extends Module {
         }
         locked = true;
         freeze(p);
-        // swap as soon as the player has not moved since the last tick, so the server already has them standing
-        if (!still) return;
+        // careful mode: only once the player has not moved since the last tick, so the server already has them standing
+        if (!still && !instant.getValue()) return;
         mc.interactionManager.clickSlot(handler.syncId, slot, 40, SlotActionType.SWAP, p);
         // never close something the player has open
         if (mc.currentScreen == null && handler == p.playerScreenHandler) {

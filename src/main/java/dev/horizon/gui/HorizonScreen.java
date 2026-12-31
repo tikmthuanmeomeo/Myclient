@@ -357,6 +357,8 @@ public class HorizonScreen extends Screen {
         for (Module m : Zenoware.getInstance().getModuleManager().all()) {
             if (m.getCategory() == c) out.add(m);
         }
+        // MCFriend has no switch in the menu
+        out.removeIf(x -> x instanceof dev.zenoware.module.MCFriend);
         return out;
     }
 
