@@ -74,28 +74,32 @@ public class FeatureTest implements FabricClientGameTest {
             System.out.println("FEAT silent damage=" + (before - zombieHealth()) + " clientSlot=" + ctx.computeOnClient(mc -> mc.player.getInventory().getSelectedSlot())
                 + " serverSlot=" + serverSlot() + " hudTarget=" + ctx.computeOnClient(mc -> String.valueOf(dev.zenoware.SharedRenderEffects.getLivingEntity())));
 
-            // Target ESP, one shot per mode
-            ctx.runOnClient(mc -> mc.player.setPitch(10));
-            on("Target ESP");
-            for (String m : new String[]{"Crescent", "Electric", "Spirits"}) {
-                mode("Target ESP", "Mode", m);
-                ctx.waitTicks(8);
-                shot("esp_" + m);
-            }
-            off("Target ESP");
-
-            // a pearl thrown while the head is turned away must follow the crosshair
-            cmd("item replace entity @a hotbar.1 with ender_pearl 4");
-            ctx.waitTicks(5);
-            ctx.runOnClient(mc -> mc.player.setYaw(90));
+            // changing slot in the middle of a silent swap: still the sword's damage
+            ctx.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(5));
             ctx.waitTicks(20);
+            double mid = zombieHealth();
+            ctx.waitTicks(60);
+            System.out.println("FEAT silent afterSlotChange damage=" + (mid - zombieHealth()) + " serverSlot=" + serverSlot());
+            off("KillAura");
+            ctx.waitTicks(5);
+            System.out.println("FEAT afterOff serverSlot=" + serverSlot() + " clientSlot=" + ctx.computeOnClient(mc -> mc.player.getInventory().getSelectedSlot()));
+
+            // pearl: the target is to the side, the camera looks straight ahead (+z)
+            cmd("kill @e[type=zombie]");
+            tp(0.5, gy, 0.5);
+            cmd("summon zombie 3.0 " + gy + " 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,attributes:[{id:\"minecraft:max_health\",base:400}],Health:400f}");
+            cmd("item replace entity @a hotbar.1 with ender_pearl 4");
+            ctx.runOnClient(mc -> { mc.player.setYaw(0); mc.player.setPitch(0); mc.player.getInventory().setSelectedSlot(1); });
+            mode("KillAura", "Auto Swap", "None");
+            ctx.waitTicks(5);
+            on("KillAura");
+            ctx.waitTicks(30);
             System.out.println("FEAT pearl " + ctx.computeOnClient(mc -> {
-                var owner = dev.zenoware.ViewController.getOwner();
-                float head = mc.player.getYaw(), cam = dev.zenoware.ViewController.yawOffset();
-                mc.player.getInventory().setSelectedSlot(1);
+                String info = "owner=" + dev.zenoware.ViewController.getOwner() + " head=" + mc.player.getYaw() + " camera=" + dev.zenoware.ViewController.yawOffset();
                 mc.interactionManager.interactItem(mc.player, net.minecraft.util.Hand.MAIN_HAND);
-                return "owner=" + owner + " head=" + head + " camera=" + cam;
+                return info + " headAfter=" + mc.player.getYaw();
             }));
+            ctx.waitTicks(2);
             System.out.println("FEAT pearlVelocity=" + sp.getServer().computeOnServer(v -> {
                 for (var e : v.getOverworld().iterateEntities()) {
                     if (e instanceof net.minecraft.entity.projectile.thrown.EnderPearlEntity pe) return String.format("x=%.2f z=%.2f", pe.getVelocity().x, pe.getVelocity().z);
@@ -103,7 +107,6 @@ public class FeatureTest implements FabricClientGameTest {
                 return "none";
             }));
             off("KillAura");
-            System.out.println("FEAT afterOff serverSlot=" + serverSlot());
             cmd("kill @e[type=zombie]");
             cmd("kill @e[type=ender_pearl]");
             ctx.waitTicks(20);
@@ -147,15 +150,21 @@ public class FeatureTest implements FabricClientGameTest {
                 mc.onWindowFocusChanged(true);
             });
             on("AutoCrystal V2");
-            ctx.waitTicks(20);
-            System.out.println("FEAT v2 fighting used=" + (64 - crystalsInHotbar()) + " owner=" + ctx.computeOnClient(mc -> dev.zenoware.ViewController.getOwner().name()));
+            for (int i = 1; i <= 3; i++) {
+                ctx.waitTicks(10);
+                System.out.println("FEAT v2 fighting t=" + i * 10 + " used=" + (64 - crystalsInHotbar()) + " target=" + fakeHealth());
+            }
             ctx.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(1));
             ctx.getInput().holdMouse(0);
-            ctx.waitTicks(15);
-            int mid = crystalsInHotbar();
-            ctx.waitTicks(20);
-            System.out.println("FEAT v2 mining usedMeanwhile=" + (mid - crystalsInHotbar()) + " owner=" + ctx.computeOnClient(mc -> dev.zenoware.ViewController.getOwner().name()));
+            ctx.waitTicks(10);
+            int mid2 = crystalsInHotbar();
+            ctx.waitTicks(30);
+            System.out.println("FEAT v2 mining usedMeanwhile=" + (mid2 - crystalsInHotbar()) + " owner=" + ctx.computeOnClient(mc -> dev.zenoware.ViewController.getOwner().name()) + " target=" + fakeHealth());
             ctx.getInput().releaseMouse(0);
+            ctx.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(0));
+            int resume = crystalsInHotbar();
+            ctx.waitTicks(30);
+            System.out.println("FEAT v2 resumed used=" + (resume - crystalsInHotbar()) + " target=" + fakeHealth());
             off("AutoCrystal V2");
             off("FakePlayer");
 
@@ -166,6 +175,14 @@ public class FeatureTest implements FabricClientGameTest {
             ctx.waitTicks(10);
             shot("hud_panel");
         }
+    }
+
+    private String fakeHealth() {
+        return ctx.computeOnClient(mc -> {
+            StringBuilder b = new StringBuilder();
+            for (var p : mc.world.getPlayers()) if (p != mc.player) b.append(String.format("hp%.1f@%.1f ", p.getHealth() + p.getAbsorptionAmount(), p.distanceTo(mc.player)));
+            return b.toString();
+        });
     }
 
     private double zombieHealth() {
