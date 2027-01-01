@@ -63,11 +63,11 @@ public class FeatureTest implements FabricClientGameTest {
             ctx.waitTicks(10);
             shot("picker");
             // pick with the mouse: saturation square, then hue bar, then opacity bar
-            click(350 * sc, 130 * sc, 0);
+            click(350 * sc, 145 * sc, 0);
             System.out.println("FEAT colour square=" + colour("Fill"));
-            click(270 * sc, 168 * sc, 0);
+            click(270 * sc, 177 * sc, 0);
             System.out.println("FEAT colour hue=" + colour("Fill"));
-            click(340 * sc, 177 * sc, 0);
+            click(340 * sc, 187 * sc, 0);
             System.out.println("FEAT colour alpha=" + colour("Fill") + " outline=" + colour("Outline"));
             ctx.waitTicks(5);
             shot("pickers");

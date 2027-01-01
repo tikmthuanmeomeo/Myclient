@@ -38,7 +38,8 @@ public final class Config {
             p.setProperty(m.getName() + ".key", String.valueOf(m.getKeyBind()));
             p.setProperty(m.getName() + ".enabled", String.valueOf(m.isEnabled()));
             for (Setting<?> s : m.getSettings()) {
-                p.setProperty(m.getName() + "." + s.getName(), String.valueOf(s.getValue()));
+                p.setProperty(m.getName() + "." + s.getName(),
+                    s instanceof dev.zenoware.module.ColorSetting colour ? colour.getValueAsString() : String.valueOf(s.getValue()));
             }
         }
         try (OutputStream out = Files.newOutputStream(path())) {
