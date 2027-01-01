@@ -78,7 +78,8 @@ public class Horizon implements ClientModInitializer {
             new dev.horizon.modules.HandOutline(), new dev.horizon.modules.ViewClip(), new dev.horizon.modules.Sky(),
             new dev.horizon.modules.StatusHud(),
             new dev.horizon.modules.AntiTrap(), new dev.horizon.modules.NoRender(),
-            new dev.horizon.modules.TargetEsp());
+            new dev.horizon.modules.TargetEsp(),
+            new dev.horizon.modules.AutoMine(), new dev.horizon.modules.Offhand());
         mm.register(dev.horizon.skin.SkinModule.all());
         dev.horizon.skin.SkinRender.register();
         mm.register(dev.horizon.modules.HudElements.create());

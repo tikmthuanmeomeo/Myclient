@@ -69,6 +69,11 @@ public final class AutoTotem extends Module {
     }
 
     private void act(MinecraftClient mc, ClientPlayerEntity p) {
+        // Offhand is in charge of the off hand while it is on
+        if (Offhand.active()) {
+            locked = false;
+            return;
+        }
         ScreenHandler handler = p.currentScreenHandler;
         int slot = p.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING) ? -1 : totemSlot(p, handler);
         if (slot < 0) {

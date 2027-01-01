@@ -55,6 +55,11 @@ public final class SpeedMine extends Module {
         return instance != null && instance.isRuntimeActive() && mc.player != null && !mc.player.isCreative();
     }
 
+    /** The block being mined, or null. For AutoMine and FeetPlace. */
+    public static BlockPos miningPos() {
+        return instance != null && instance.isRuntimeActive() ? instance.target : null;
+    }
+
     private boolean start(BlockPos pos, Direction face) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player == null || mc.world == null || mc.player.isCreative() || !inRange(mc.player, pos)

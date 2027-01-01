@@ -27,6 +27,7 @@ public abstract class ClientPlayNetworkHandlerMixin {
             && !mc.player.getMainHandStack().isOf(net.minecraft.item.Items.TOTEM_OF_UNDYING)) {
             mc.player.setStackInHand(net.minecraft.util.Hand.OFF_HAND, net.minecraft.item.ItemStack.EMPTY);
             dev.horizon.modules.AutoTotem.onPop();
+            dev.horizon.modules.Offhand.onPop();
         }
     }
 
@@ -64,5 +65,15 @@ public abstract class ClientPlayNetworkHandlerMixin {
     private void horizon$onEntitySpawn(net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket packet, CallbackInfo ci) {
         dev.zenoware.module.CrystalDriver driver = AutoCrystal.driver();
         if (driver != null) driver.onEntitySpawn(packet);
+    }
+
+    @Inject(method = "method_11136", at = @At("TAIL"), require = 1)
+    private void horizon$blockUpdate(net.minecraft.network.packet.s2c.play.BlockUpdateS2CPacket packet, CallbackInfo ci) {
+        dev.horizon.modules.FeetPlace.onBlockChanged(packet.getPos());
+    }
+
+    @Inject(method = "method_11112", at = @At("TAIL"), require = 1)
+    private void horizon$feetSpawn(net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket packet, CallbackInfo ci) {
+        dev.horizon.modules.FeetPlace.onSpawn(packet);
     }
 }
