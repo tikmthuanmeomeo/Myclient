@@ -118,6 +118,12 @@ public class FeatureTest implements FabricClientGameTest {
             on("SpeedMine");
             on("AutoMine");
             ctx.waitTicks(15);
+            System.out.println("FEAT automine diag " + ctx.computeOnClient(mc -> {
+                StringBuilder b = new StringBuilder("me=" + mc.player.getBlockPos() + " speedActive=" + dev.horizon.modules.SpeedMine.active()
+                    + " on=" + module("AutoMine").isRuntimeActive() + " attack=" + mc.options.attackKey.isPressed() + " using=" + mc.player.isUsingItem());
+                for (var q : mc.world.getPlayers()) if (q != mc.player) b.append(" enemy=" + q.getBlockPos() + " creative=" + q.isCreative() + " spect=" + q.isSpectator() + " alive=" + q.isAlive());
+                return b.toString();
+            }));
             System.out.println("FEAT automine target=" + ctx.computeOnClient(mc -> String.valueOf(dev.horizon.modules.SpeedMine.miningPos())));
             shot("automine");
             ctx.waitTicks(80);
