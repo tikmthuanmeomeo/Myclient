@@ -59,7 +59,9 @@ public class FeatureTest implements FabricClientGameTest {
             ctx.waitTicks(10);
             ctx.runOnClient(mc -> mc.player.setPitch(40));
             on("FeetPlace");
-            ctx.waitTicks(30);
+            ctx.waitTicks(2);
+            shot("feet_placing");
+            ctx.waitTicks(28);
             System.out.println("FEAT feet " + block(1, gy, 0) + " " + block(-1, gy, 0) + " " + block(0, gy, 1) + " " + block(0, gy, -1)
                 + " x=" + ctx.computeOnClient(mc -> mc.player.getX()));
             shot("feet");
