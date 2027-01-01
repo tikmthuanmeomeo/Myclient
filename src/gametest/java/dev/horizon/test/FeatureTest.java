@@ -62,22 +62,23 @@ public class FeatureTest implements FabricClientGameTest {
             });
             ctx.waitTicks(10);
             shot("picker");
-            // scroll to the two pickers and pick with the mouse
-            int w = ctx.computeOnClient(mc -> mc.getWindow().getScaledWidth());
-            ctx.getInput().setCursorPos((w - 90) * sc, 120 * sc);
-            ctx.waitTick();
-            ctx.runOnClient(mc -> {
-                try {
-                    var f = dev.horizon.gui.HorizonScreen.class.getDeclaredField("SET_SCROLL");
-                    f.setAccessible(true);
-                    ((double[]) f.get(null))[0] = 190;
-                } catch (ReflectiveOperationException e) {
-                    throw new AssertionError(e);
-                }
-            });
+            // pick with the mouse: saturation square, then hue bar, then opacity bar
+            click(350 * sc, 130 * sc, 0);
+            System.out.println("FEAT colour square=" + colour("Fill"));
+            click(270 * sc, 168 * sc, 0);
+            System.out.println("FEAT colour hue=" + colour("Fill"));
+            click(340 * sc, 177 * sc, 0);
+            System.out.println("FEAT colour alpha=" + colour("Fill") + " outline=" + colour("Outline"));
             ctx.waitTicks(5);
             shot("pickers");
-            System.out.println("FEAT colour before=" + colour("Fill") + " " + colour("Outline"));
+            System.out.println("FEAT colour reload=" + ctx.computeOnClient(mc -> {
+                dev.horizon.Config.save();
+                for (var st : module("FeetPlace").getSettings()) {
+                    if (st instanceof dev.zenoware.module.ColorSetting c && st.getName().equals("Fill")) c.setValue(0);
+                }
+                dev.horizon.Config.load();
+                return "ok";
+            }) + " " + colour("Fill"));
         }
     }
 
