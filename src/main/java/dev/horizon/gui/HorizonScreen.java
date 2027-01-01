@@ -316,6 +316,8 @@ public class HorizonScreen extends Screen {
         int top = cy + 23, h = ch - 26;
         List<Setting<?>> vis = new ArrayList<>();
         for (Setting<?> s : m.getSettings()) if (s.isVisible()) vis.add(s);
+        // colours first, right under their preview
+        vis.sort(java.util.Comparator.comparing(s -> !(s instanceof ColorSetting)));
         int used = 0;
         for (Setting<?> s : vis) used += rowHeight(s);
         // modules with their own colours get a live 3D preview above the settings
