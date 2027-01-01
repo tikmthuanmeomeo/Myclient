@@ -40,10 +40,9 @@ public final class AutoMine extends Module {
     private final Box3D boxes = new Box3D(new Box3D.Adder() {
         @Override public <T extends Setting<?>> T add(T setting) {
             T added = addSetting(setting);
-            added.visibleWhen(render::getValue);
             return added;
         }
-    }, 0x40FF4040, 0xFFFF7070);
+    }, 0x46FF4D5E, 0xE6FF4D5E);
 
     private int wait;
 
