@@ -109,11 +109,11 @@ public class FeatureTest implements FabricClientGameTest {
             ctx.runOnClient(mc -> mc.player.setPitch(25));
             on("FakePlayer");
             ctx.waitTicks(10);
-            tp(20.5, gy, -2.5);
-            cmd("setblock 21 " + gy + " 0 obsidian");
-            cmd("setblock 19 " + gy + " 0 obsidian");
-            cmd("setblock 20 " + gy + " 1 obsidian");
-            cmd("setblock 20 " + gy + " -1 obsidian");
+            // the fake player spawned three blocks ahead, at z = 3.5
+            cmd("setblock 21 " + gy + " 3 obsidian");
+            cmd("setblock 19 " + gy + " 3 obsidian");
+            cmd("setblock 20 " + gy + " 4 obsidian");
+            cmd("setblock 20 " + gy + " 2 obsidian");
             ctx.waitTicks(10);
             on("SpeedMine");
             on("AutoMine");
@@ -126,8 +126,8 @@ public class FeatureTest implements FabricClientGameTest {
             }));
             System.out.println("FEAT automine target=" + ctx.computeOnClient(mc -> String.valueOf(dev.horizon.modules.SpeedMine.miningPos())));
             shot("automine");
-            ctx.waitTicks(80);
-            System.out.println("FEAT automine blocks " + block(21, gy, 0) + " " + block(19, gy, 0) + " " + block(20, gy, 1) + " " + block(20, gy, -1));
+            ctx.waitTicks(220);
+            System.out.println("FEAT automine blocks " + block(21, gy, 3) + " " + block(19, gy, 3) + " " + block(20, gy, 4) + " " + block(20, gy, 2));
             off("AutoMine");
             off("SpeedMine");
             off("FakePlayer");
