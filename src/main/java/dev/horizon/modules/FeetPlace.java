@@ -61,10 +61,9 @@ public final class FeetPlace extends Module {
     private final Box3D boxes = new Box3D(new Box3D.Adder() {
         @Override public <T extends Setting<?>> T add(T setting) {
             T added = addSetting(setting);
-            added.visibleWhen(render::getValue);
             return added;
         }
-    }, 0x403C8CFF, 0xFF6FB4FF);
+    }, 0x46BD99FF, 0xE6BD99FF);
 
     private static final int SURROUND_REACH = 24;
     private long lastRound;

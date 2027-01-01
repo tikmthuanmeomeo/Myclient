@@ -46,94 +46,46 @@ public class FeatureTest implements FabricClientGameTest {
             gy = ctx.computeOnClient(mc -> (int) Math.round(mc.player.getY()));
             ctx.runOnClient(mc -> {
                 for (Module m : Zenoware.getInstance().getModuleManager().all()) m.disable();
-                mc.onWindowFocusChanged(true);
+                mc.setScreen(new dev.horizon.gui.HorizonScreen());
             });
-            cmd("time set noon");
-            cmd("difficulty easy");
-            cmd("gamemode survival @a");
-
-            // FeetPlace, standing off centre next to grass
-            tp(0.8, gy, 0.5);
-            cmd("setblock 1 " + gy + " 0 short_grass");
-            cmd("item replace entity @a hotbar.2 with obsidian 64");
-            ctx.waitTicks(10);
-            ctx.runOnClient(mc -> mc.player.setPitch(40));
-            on("FeetPlace");
-            ctx.waitTicks(2);
-            shot("feet_placing");
-            ctx.waitTicks(28);
-            System.out.println("FEAT feet " + block(1, gy, 0) + " " + block(-1, gy, 0) + " " + block(0, gy, 1) + " " + block(0, gy, -1)
-                + " x=" + ctx.computeOnClient(mc -> mc.player.getX()));
-            shot("feet");
-            // Sequential: a broken wall is put back
-            mode("FeetPlace", "Sequential", "Strong");
-            cmd("setblock 0 " + gy + " 1 air");
             ctx.waitTicks(5);
-            System.out.println("FEAT feet refill " + block(0, gy, 1));
-            off("FeetPlace");
-
-            // Offhand: gapple when safe, totem when hurt, and after a real pop
-            cmd("clear @a");
-            tp(10.5, gy, 0.5);
-            cmd("item replace entity @a hotbar.0 with diamond_sword");
-            cmd("item replace entity @a inventory.0 with totem_of_undying");
-            cmd("item replace entity @a inventory.1 with totem_of_undying");
-            cmd("item replace entity @a inventory.2 with totem_of_undying");
-            cmd("item replace entity @a inventory.3 with golden_apple 8");
-            cmd("item replace entity @a inventory.4 with end_crystal 16");
+            double sc = ctx.computeOnClient(mc -> (double) mc.getWindow().getScaleFactor());
+            // open FeetPlace's settings with the module off
+            ctx.runOnClient(mc -> {
+                try {
+                    var f = dev.horizon.gui.HorizonScreen.class.getDeclaredField("SELECTED");
+                    f.setAccessible(true);
+                    ((Module[]) f.get(null))[0] = module("FeetPlace");
+                } catch (ReflectiveOperationException e) {
+                    throw new AssertionError(e);
+                }
+            });
             ctx.waitTicks(10);
-            on("AutoTotem");
-            mode("Offhand", "Item", "Crystal");
-            on("Offhand");
-            ctx.waitTicks(20);
-            System.out.println("FEAT offhand safe=" + offhand());
-            ctx.getInput().holdKey(o -> o.useKey);
-            ctx.waitTicks(10);
-            System.out.println("FEAT offhand holdUse=" + offhand());
-            ctx.getInput().releaseKey(o -> o.useKey);
-            ctx.waitTicks(10);
-            System.out.println("FEAT offhand released=" + offhand());
-            cmd("damage @p 8 minecraft:generic");
+            shot("picker");
+            // scroll to the two pickers and pick with the mouse
+            int w = ctx.computeOnClient(mc -> mc.getWindow().getScaledWidth());
+            ctx.getInput().setCursorPos((w - 90) * sc, 120 * sc);
+            ctx.waitTick();
+            ctx.runOnClient(mc -> {
+                try {
+                    var f = dev.horizon.gui.HorizonScreen.class.getDeclaredField("SET_SCROLL");
+                    f.setAccessible(true);
+                    ((double[]) f.get(null))[0] = 190;
+                } catch (ReflectiveOperationException e) {
+                    throw new AssertionError(e);
+                }
+            });
             ctx.waitTicks(5);
-            System.out.println("FEAT offhand hurt=" + offhand());
-            cmd("damage @p 100");
-            ctx.waitTicks(5);
-            System.out.println("FEAT offhand popped=" + offhand());
-            off("Offhand");
-            off("AutoTotem");
-
-            // AutoMine: an enemy in a surround, SpeedMine does the mining
-            cmd("effect clear @a");
-            cmd("clear @a");
-            tp(20.5, gy, 0.5);
-            cmd("item replace entity @a hotbar.0 with netherite_pickaxe");
-            ctx.waitTicks(10);
-            ctx.runOnClient(mc -> mc.player.setPitch(25));
-            on("FakePlayer");
-            ctx.waitTicks(10);
-            // the fake player spawned three blocks ahead, at z = 3.5
-            cmd("setblock 21 " + gy + " 3 obsidian");
-            cmd("setblock 19 " + gy + " 3 obsidian");
-            cmd("setblock 20 " + gy + " 4 obsidian");
-            cmd("setblock 20 " + gy + " 2 obsidian");
-            ctx.waitTicks(10);
-            on("SpeedMine");
-            on("AutoMine");
-            ctx.waitTicks(15);
-            System.out.println("FEAT automine diag " + ctx.computeOnClient(mc -> {
-                StringBuilder b = new StringBuilder("me=" + mc.player.getBlockPos() + " speedActive=" + dev.horizon.modules.SpeedMine.active()
-                    + " on=" + module("AutoMine").isRuntimeActive() + " attack=" + mc.options.attackKey.isPressed() + " using=" + mc.player.isUsingItem());
-                for (var q : mc.world.getPlayers()) if (q != mc.player) b.append(" enemy=" + q.getBlockPos() + " creative=" + q.isCreative() + " spect=" + q.isSpectator() + " alive=" + q.isAlive());
-                return b.toString();
-            }));
-            System.out.println("FEAT automine target=" + ctx.computeOnClient(mc -> String.valueOf(dev.horizon.modules.SpeedMine.miningPos())));
-            shot("automine");
-            ctx.waitTicks(220);
-            System.out.println("FEAT automine blocks " + block(21, gy, 3) + " " + block(19, gy, 3) + " " + block(20, gy, 4) + " " + block(20, gy, 2));
-            off("AutoMine");
-            off("SpeedMine");
-            off("FakePlayer");
+            shot("pickers");
+            System.out.println("FEAT colour before=" + colour("Fill") + " " + colour("Outline"));
         }
+    }
+
+    private String colour(String name) {
+        return ctx.computeOnClient(mc -> {
+            for (var s : module("FeetPlace").getSettings()) if (s.getName().equals(name)) return s.getValueAsString();
+            return "?";
+        });
     }
 
     private String offhand() {

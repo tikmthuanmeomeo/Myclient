@@ -3,6 +3,7 @@ package dev.horizon.gui;
 import dev.horizon.Config;
 import dev.horizon.Theme;
 import dev.zenoware.Zenoware;
+import dev.zenoware.module.ColorSetting;
 import dev.zenoware.module.BooleanSetting;
 import dev.zenoware.module.Category;
 import dev.zenoware.module.ModeSetting;
@@ -317,6 +318,14 @@ public class HorizonScreen extends Screen {
         for (Setting<?> s : m.getSettings()) if (s.isVisible()) vis.add(s);
         int used = 0;
         for (Setting<?> s : vis) used += rowHeight(s);
+        // modules with their own colours get a live 3D preview above the settings
+        List<ColorSetting> colours = new ArrayList<>();
+        double lineWidth = 2.0;
+        for (Setting<?> s : m.getSettings()) {
+            if (s instanceof ColorSetting colour) colours.add(colour);
+            if (s instanceof NumberSetting n && n.getName().equals("Line Width")) lineWidth = n.getValue();
+        }
+        if (!colours.isEmpty()) used += ColorPicker.PREVIEW_HEIGHT;
 
         int left = cx, wide = cw;
         cx = sx0 + 2;
@@ -328,6 +337,12 @@ public class HorizonScreen extends Screen {
         SET_SCROLL[page] = Math.max(0, Math.min(Math.max(0, used - h), SET_SCROLL[page]));
         int ry = top - (int) SET_SCROLL[page];
         if (vis.isEmpty()) text(ctx, "No settings", cx + 6, ry + 5, Theme.subText());
+        if (!colours.isEmpty()) {
+            ctx.fill(cx + 6, ry + 2, cx + cw - 12, ry + ColorPicker.PREVIEW_HEIGHT - 2, 0xFF6E8FB8);
+            ColorPicker.preview(ctx, cx + (cw - 6) / 2, ry + ColorPicker.PREVIEW_HEIGHT / 2, colours.get(0).getValue(),
+                colours.get(colours.size() - 1).getValue(), lineWidth);
+            ry += ColorPicker.PREVIEW_HEIGHT;
+        }
         for (Setting<?> s : vis) {
             drawSetting(ctx, s, cx, ry, cw - 7, rowHeight(s), mx, my);
             ry += rowHeight(s);
@@ -363,6 +378,7 @@ public class HorizonScreen extends Screen {
     }
 
     private int rowHeight(Setting<?> s) {
+        if (s instanceof ColorSetting) return ColorPicker.HEIGHT;
         return s instanceof NumberSetting ? 26 : 19;
     }
 
@@ -396,7 +412,16 @@ public class HorizonScreen extends Screen {
             hoverTip = s.getDisplayName() + ": " + s.getDescription();
         }
         String tip = s.getDisplayName() + ": " + s.getDescription();
-        if (s instanceof BooleanSetting b) {
+        if (s instanceof ColorSetting colour) {
+            int x1 = x + 9, wide = w - 18;
+            text(ctx, s.getDisplayName(), x1, ry + 3, Theme.text());
+            ColorPicker.draw(ctx, colour, x1, ry, wide);
+            int top = ry + 14;
+            addRegion(x1 - 3, top, x1 + wide + 3, top + ColorPicker.SQUARE, bt -> { }, (mxx, myy) ->
+                colour.pick((mxx - x1) / (double) (wide - 1), 1.0 - (myy - top) / (double) (ColorPicker.SQUARE - 1)), tip);
+            addRegion(x1 - 3, ry + 56, x1 + wide + 3, ry + 65, bt -> { }, (mxx, myy) -> colour.pickHue((mxx - x1) / (double) (wide - 1)), tip);
+            addRegion(x1 - 3, ry + 65, x1 + wide + 3, ry + 74, bt -> { }, (mxx, myy) -> colour.pickAlpha((mxx - x1) / (double) (wide - 1)), tip);
+        } else if (s instanceof BooleanSetting b) {
             text(ctx, fit(s.getDisplayName(), w - 56), x + 9, ry + 5, Theme.text());
             boolean v = b.getValue();
             int px1 = x + w - 34, py1 = ry + 3;

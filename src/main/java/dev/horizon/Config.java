@@ -77,7 +77,8 @@ public final class Config {
                 String v = p.getProperty(m.getName() + "." + s.getName());
                 if (v == null) continue;
                 try {
-                    if (s instanceof BooleanSetting b) b.setValue(Boolean.parseBoolean(v));
+                    if (s instanceof dev.zenoware.module.ColorSetting colour) colour.parse(v);
+                    else if (s instanceof BooleanSetting b) b.setValue(Boolean.parseBoolean(v));
                     else if (s instanceof NumberSetting n) n.setClampedValue(Double.parseDouble(v));
                     else if (s instanceof ModeSetting mo && mo.acceptsValue(v)) mo.setValue(v);
                 } catch (RuntimeException ignored) {
